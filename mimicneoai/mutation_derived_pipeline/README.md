@@ -1,8 +1,6 @@
 # Mutation-Derived Antigen Pipeline
 
-The mutation-derived pipeline identifies somatic protein-altering events from
-matched tumor-normal WES, reconstructs event-level mutant and wild-type protein
-contexts, and predicts HLA binding for mutation-covering peptides.
+The mutation-derived pipeline identifies somatic protein-altering events from matched tumor-normal WES, reconstructs event-level mutant and wild-type protein contexts, and predicts HLA binding for mutation-covering peptides.
 
 ## Workflow
 
@@ -20,10 +18,7 @@ Matched tumor-normal WES FASTQ
   -> optional source-specific immunogenicity prediction
 ```
 
-The workflow preserves each variant event, transcript consequence, mutant (MT)
-context, and its matched wild-type (WT) control. Frameshift events retain an
-explicit WT context control rather than being assigned an artificial
-position-matched WT epitope.
+The workflow preserves each variant event, transcript consequence, mutant (MT) context, and its matched wild-type (WT) control. Frameshift events retain an explicit WT context control rather than being assigned an artificial position-matched WT epitope.
 
 ## Requirements
 
@@ -33,8 +28,7 @@ Install MimicNeoAI from the repository root:
 python -m pip install -e .
 ```
 
-Configure tool and reference paths in
-[`configures/paths.yaml`](../configures/paths.yaml).
+Configure tool and reference paths in [`configures/paths.yaml`](../configures/paths.yaml).
 
 | Tool | Validated version | Role |
 |---|---:|---|
@@ -52,9 +46,7 @@ Configure tool and reference paths in
 | HLA-HD | 1.7.0 | HLA typing |
 | Native binding predictors | see `paths.yaml` | Peptide-HLA binding prediction |
 
-Production use also requires a GRCh38 reference, exome target intervals,
-known-sites resources, germline population resource, panel of normals, and VEP
-cache/plugins. See the [database guide](../configures/Database_and_Paths.md).
+Production use also requires a GRCh38 reference, exome target intervals, known-sites resources, germline population resource, panel of normals, and VEP cache/plugins. See the [database guide](../configures/Database_and_Paths.md).
 
 ## Input Layout
 
@@ -88,8 +80,7 @@ Start from the canonical template:
 cp mimicneoai/configures/mutation_derived_configure.yaml mutation.run.yaml
 ```
 
-Review the project paths, resources, target BED, concurrency, and prediction
-policy:
+Review the project paths, resources, target BED, concurrency, and prediction policy:
 
 ```yaml
 path:
@@ -114,23 +105,18 @@ samples:
   - Tumor_1,Normal_1
 ```
 
-`args.thread` is allocated per sample pair. `args.pool_size` pairs can run
-concurrently, so memory and CPU limits must be evaluated as a product of both
-settings.
+`args.thread` is allocated per sample pair. `args.pool_size` pairs can run concurrently, so memory and CPU limits must be evaluated as a product of both settings.
 
 ### Resume from Epitope Tasks
 
-When validated event reconstruction and epitope tasks already exist, the
-workflow can resume directly at binding:
+When validated event reconstruction and epitope tasks already exist, the workflow can resume directly at binding:
 
 ```yaml
 others:
   binding_prediction_start_from: epitope_tasks
 ```
 
-This mode consumes the existing `02_epitope_tasks` contract. It does not infer
-or repair missing event provenance. Use it only when the task manifest and
-event-level outputs correspond to the VCF intended for the run.
+This mode consumes the existing `02_epitope_tasks` contract. It does not infer or repair missing event provenance. Use it only when the task manifest and event-level outputs correspond to the VCF intended for the run.
 
 ## Run
 
@@ -175,64 +161,28 @@ The binding stage is divided into explicit evidence layers:
 
 Important products include:
 
-- `01_pvactools_sources/*.protein.flank25.wt_mt.fasta`: source MT/WT protein
-  contexts;
+- `01_pvactools_sources/*.protein.flank25.wt_mt.fasta`: source MT/WT protein contexts;
 - `01_pvactools_sources/*.source_inputs.manifest.json`: source identities;
-- `02_epitope_tasks/epitope_windows.tsv`: mutation-covering MT windows,
-  matched-WT sequences, and control-evaluation status without counting WT as a
-  mutation candidate;
+- `02_epitope_tasks/epitope_windows.tsv`: mutation-covering MT windows, matched-WT sequences, and control-evaluation status without counting WT as a mutation candidate;
 - `02_epitope_tasks/event_qc.tsv`: the disposition of each annotated event;
-- `02_epitope_tasks/excluded_or_failed_events.tsv`: explicit no-window and
-  conversion failures;
+- `02_epitope_tasks/excluded_or_failed_events.tsv`: explicit no-window and conversion failures;
 - `02_epitope_tasks/wt_context_controls.tsv`: frameshift WT context controls;
-- `04_merged_epitopes/*.merged.all_epitopes.tsv`: peptide-HLA binding results
-  with event metadata.
+- `04_merged_epitopes/*.merged.all_epitopes.tsv`: peptide-HLA binding results with event metadata.
 
-Events that cannot form a valid mutation-covering 8-11mer or 13-17mer are
-reported as `no_window`. They are not silently discarded.
+Events that cannot form a valid mutation-covering 8-11mer or 13-17mer are reported as `no_window`.
 
 ## Binding Policy
 
-The default backend is `mimicneoai` with the `fast` preset. Stage 1 uses the MT
-peptide to decide whether an event proceeds. When an MT peptide enters Stage 2,
-its matched WT control is carried into Stage 2 regardless of the WT Stage 1
-result. This preserves independent MT and WT prediction fields and downstream
-fold-change calculations.
+In the default `fast` workflow, initial screening is based on the mutant (MT) peptide. When an MT peptide passes the screen, its matched wild-type (WT) peptide is evaluated against the same HLA allele.
 
-The default Stage 2 algorithm set comprises MHCflurry, MHCflurryEL,
-MHCnuggetsI/II, NetMHCpan/NetMHCpanEL, and
-NetMHCIIpan/NetMHCIIpanEL. NNalign is not part of the packaged `fast` preset.
-Select `full` for one-stage multi-algorithm prediction, or explicitly select
-the legacy `pvactools` backend when required for comparison with an older run.
-
-Stage 1 is a routing decision. A Stage 1 failure, unsupported allele, missing
-prediction, or tool failure must not be interpreted as a final non-binding
-classification.
+The default Stage 2 algorithm set comprises MHCflurry, MHCflurryEL, MHCnuggetsI/II, NetMHCpan/NetMHCpanEL, and NetMHCIIpan/NetMHCIIpanEL. NNalign is not part of the packaged `fast` preset. Select `full` for one-stage multi-algorithm prediction, or explicitly select the legacy `pvactools` backend when required for comparison with an older run.
 
 ## Immunogenicity
 
-Set `run_immunogenicity_prediction: true` to score MT and matched-WT
-peptide-HLA rows after binding. Inference is deduplicated by peptide-HLA key and
-merged back to event-level MT/WT records. WT scores are retained for control and
-comparison, while formal mutation-derived prioritization is based on MT rows.
+Set `run_immunogenicity_prediction: true` to score MT and matched WT peptide–HLA pairs. Only MT peptides are prioritised. The matched WT peptides serve as controls.
 
-Model weights and HLA pseudosequence resources are separate runtime payloads.
-See the [immunogenicity guide](../immunogenicity_prediction/README.md).
+See the [immunogenicity guide](../immunogenicity_prediction/README.md) for model and HLA pseudosequence requirements.
 
-## Resume and Provenance
+## Resuming an analysis
 
-The event reconstruction and native prediction layers retain manifests and
-event-level QC tables. Resume is valid only when the relevant inputs,
-configuration, and outputs match the recorded contract. Existing files alone
-do not prove that they were generated from the current PASS VCF or policy.
-
-For a changed VCF, transcript annotation, reference, or binding policy, use a
-new output directory or archive the previous stage. Do not merge products from
-different source manifests.
-
-## Interpretation
-
-The pipeline reports computationally reconstructed somatic mutation-derived
-peptides and their HLA predictions. These results do not establish natural HLA
-presentation, T-cell recognition, or clinical immunogenicity without
-independent evidence.
+The workflow checks the recorded inputs, settings and outputs before reusing results. Use a new output directory if the VCF, transcript annotation, reference or binding settings have changed.

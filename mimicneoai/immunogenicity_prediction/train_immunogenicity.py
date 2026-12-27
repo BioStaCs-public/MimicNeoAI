@@ -60,11 +60,9 @@ ZERO_AA_COMPOSITION = ", ".join(["0"] * 18)
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-PACKAGE_ROOT = SCRIPT_DIR.parent
 DEFAULT_MODEL_FILE = SCRIPT_DIR / "model.py"
 DEFAULT_FEATURE_RSCRIPT = SCRIPT_DIR / "compute_peptide_features.R"
 DEFAULT_AFTER_PCA = SCRIPT_DIR / "resources" / "after_pca.txt"
-DEFAULT_HLA_FASTA = PACKAGE_ROOT / "example" / "immunogenicity_prediction" / "models" / "hla_prot.fasta"
 DEFAULT_HLA_PSEUDOSEQ_DIR = SCRIPT_DIR / "resources" / "hla_pseudoseq" / "local"
 DEFAULT_HLA_CLASS1_PSEUDOSEQ = DEFAULT_HLA_PSEUDOSEQ_DIR / "netmhcpan_class1_allele_to_pseudoseq.csv"
 DEFAULT_HLA_CLASS2_PSEUDOSEQ = DEFAULT_HLA_PSEUDOSEQ_DIR / "netmhciipan_class2_allele_to_pseudoseq.csv"
@@ -216,10 +214,12 @@ def parse_hla_pseudoseq_csv(paths: Sequence[Path]) -> Dict[str, str]:
 
 def load_hla_sequences(
     source: str,
-    hla_fasta: Path,
+    hla_fasta: Path | None,
     hla_pseudoseq_csv: Sequence[Path] | None,
 ) -> Dict[str, str]:
     if source == "fasta":
+        if hla_fasta is None:
+            raise ValueError("Provide --hla-fasta for full-length HLA sequences.")
         return parse_hla_fasta(hla_fasta)
     if source == "netmhc-pseudoseq":
         paths = list(hla_pseudoseq_csv or [DEFAULT_HLA_CLASS1_PSEUDOSEQ, DEFAULT_HLA_CLASS2_PSEUDOSEQ])
@@ -1534,7 +1534,7 @@ def main() -> None:
         default="fasta",
         help="Use original full-length HLA fasta or local NetMHC pseudo-sequence CSV resources.",
     )
-    parser.add_argument("--hla-fasta", default=DEFAULT_HLA_FASTA, type=Path)
+    parser.add_argument("--hla-fasta", type=Path, help="Local HLA protein FASTA for --hla-source fasta.")
     parser.add_argument(
         "--hla-pseudoseq-csv",
         action="append",
@@ -1678,6 +1678,8 @@ def main() -> None:
     parser.add_argument("--smoke-rows-per-label", default=0, type=int)
     parser.add_argument("--skip-kfold", action="store_true")
     args = parser.parse_args()
+    if args.hla_source == "fasta" and args.hla_fasta is None:
+        parser.error("--hla-source fasta requires --hla-fasta FILE. For the study models, use --hla-source netmhc-pseudoseq.")
 
     if args.physchem_fusion in {"embedding_refine", "gated_late", "film_aux"} and args.physchem_scaling != "standardize":
         parser.error(f"--physchem-fusion {args.physchem_fusion} requires --physchem-scaling standardize")

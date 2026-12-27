@@ -1,13 +1,6 @@
 # Immunogenicity Prediction
 
-MimicNeoAI provides source-specific models for scoring peptide-HLA pairs from
-microbial, mutation-derived, and cryptic antigen workflows. The same runtime can
-be called from a pipeline, from a YAML-configured command, or through a Python
-API.
-
-Immunogenicity prediction is an optional downstream evidence layer. It does not
-replace peptide-HLA binding prediction and does not establish natural
-presentation or T-cell recognition.
+MimicNeoAI predicts the immunogenicity of peptide–HLA pairs using independently trained models for microbial, cryptic and mutation-derived peptides. Scores are interpreted within each antigen source. They estimate the potential to elicit a T-cell response.
 
 ## Model Scope
 
@@ -17,16 +10,7 @@ presentation or T-cell recognition.
 | `mutation_derived` | One source-specific checkpoint | Single-model score |
 | `cryptic` | Ten independently trained checkpoints | Mean of ten member scores |
 
-The three model families were trained independently. Their raw probabilities
-are suitable for ranking or thresholding within an antigen source, but they are
-not a shared calibrated scale for comparing microbial, mutation-derived, and
-cryptic candidates directly.
-
-The 25-dimensional amino-acid physicochemical feature block is transformed with
-the scaler stored in the corresponding checkpoint. The HLA representation must
-come from the NetMHC-derived pseudosequence resources expected by that
-checkpoint. These are part of the model contract, not optional preprocessing
-choices.
+The models use 34-residue HLA pseudosequences and 25 peptide physicochemical features. Each checkpoint stores the feature means and standard deviations estimated from the corresponding training set.
 
 ## Runtime Environment
 
@@ -36,9 +20,7 @@ Install the Python dependencies from the repository root:
 python -m pip install -e '.[immunogenicity]'
 ```
 
-PyTorch must be compatible with the deployment's CPU or CUDA runtime. To avoid
-coupling the sequencing environment to a particular PyTorch build, the helper
-script can create a dedicated interpreter:
+PyTorch must be compatible with the deployment's CPU or CUDA runtime. To avoid coupling the sequencing environment to a particular PyTorch build, the helper script can create a dedicated interpreter:
 
 ```bash
 # CUDA 11.8 runtime
@@ -57,10 +39,7 @@ Pipeline entry points resolve the interpreter in this order:
 3. `path.common.IMMUNOGENICITY.PYTHON_BIN` in `paths.yaml`;
 4. the Python interpreter running the pipeline.
 
-Model-root resolution follows the same pattern through
-`others.immunogenicity_model_root`,
-`MIMICNEOAI_IMMUNOGENICITY_MODEL_ROOT`, and
-`path.common.IMMUNOGENICITY.MODEL_ROOT`.
+Model-root resolution follows the same pattern through `others.immunogenicity_model_root`, `MIMICNEOAI_IMMUNOGENICITY_MODEL_ROOT`, and `path.common.IMMUNOGENICITY.MODEL_ROOT`.
 
 ## Runtime Assets
 
@@ -76,13 +55,9 @@ mimicneoai/immunogenicity_prediction/models/default/
     └── member_10.pth
 ```
 
-The expected checkpoint hashes are recorded in the
-[model payload README](models/README.md).
+The expected checkpoint hashes are recorded in the [model payload README](models/README.md).
 
-NetMHC-derived pseudosequence resources are stored under the ignored `local/`
-directory described in the [HLA resource README](resources/hla_pseudoseq/README.md).
-They are not redistributed because the source NetMHCpan and NetMHCIIpan files
-are governed by their original download terms.
+NetMHC-derived pseudosequence resources are stored under the ignored `local/` directory described in the [HLA resource README](resources/hla_pseudoseq/README.md). They are not redistributed because the source NetMHCpan and NetMHCIIpan files are governed by their original download terms.
 
 ## Input Contract
 
@@ -99,9 +74,7 @@ Required columns:
 - `peptide`: amino-acid sequence;
 - `hla`: normalized HLA allele or HLA-II heterodimer.
 
-HLA-II DP and DQ inputs must be represented as the actual alpha-beta
-heterodimer used by the binding prediction, not as independent alpha and beta
-chains. Additional provenance columns are preserved in the returned table.
+HLA-II DP and DQ inputs must be represented as the actual alpha-beta heterodimer used by the binding prediction, not as independent alpha and beta chains. Additional provenance columns are preserved in the returned table.
 
 With input QC enabled, the runtime appends:
 
@@ -113,10 +86,7 @@ With input QC enabled, the runtime appends:
 - `immunogenicity_score`;
 - `immunogenicity_status`.
 
-Missing pseudosequences, malformed HLA values, missing peptides, and
-noncanonical residues are reported explicitly. The runtime does not silently
-rewrite or discard those rows. Duplicate peptide-HLA pairs may be evaluated
-once internally and then merged back to the original records.
+Pairs without a matching HLA pseudosequence are not scored. Check `immunogenicity_status` and the input QC fields for missing scores.
 
 ## Command-Line Use
 
@@ -134,16 +104,14 @@ python -m mimicneoai.immunogenicity_prediction.immunogenicity_prediction \
   -c mimicneoai/example/immunogenicity_prediction/config/microbial.yaml
 ```
 
-The generic explicit-model template is
-[`configures/immunogenicity_prediction_configure.yaml`](../configures/immunogenicity_prediction_configure.yaml).
-It requires:
+The [configuration template](../configures/immunogenicity_prediction_configure.yaml) uses the microbial checkpoint from the [model bundle](models/README.md) and [HLA pseudosequences](resources/hla_pseudoseq/README.md):
 
 ```yaml
 path:
   input_csv: /path/to/peptide_hla.csv
   output_csv: /path/to/predictions.csv
-  model_path: /path/to/model.pth
-  hla_fasta: /path/to/hla_sequences.fasta
+  model_path: mimicneoai/immunogenicity_prediction/models/default/microbial/model.pth
+  hla_source: netmhc-pseudoseq
 
 args:
   batch_size: 512
@@ -156,9 +124,9 @@ io:
   score_col: immunogenicity_score
 ```
 
-For the recovered source-specific models, use the example configurations under
-`mimicneoai/example/immunogenicity_prediction/config/`. The cryptic example uses
-the bundled ensemble runner:
+For a custom checkpoint trained on full-length HLA sequences, set `path.hla_source` to `fasta` and specify `path.hla_fasta`.
+
+For the three source-specific models, use the example configurations under `mimicneoai/example/immunogenicity_prediction/config/`. The cryptic example uses the bundled ensemble runner:
 
 ```bash
 python mimicneoai/example/immunogenicity_prediction/run_cryptic_ensemble.py \
@@ -196,15 +164,11 @@ Available source-aware entry points are:
 - `predict_default_immunogenicity_df`;
 - `predict_default_immunogenicity_csv`.
 
-Lower-level interfaces in `immunogenicity_prediction.api` support explicit
-model paths. `core.py`, `default_models.py`, and
-`immunogenicity_prediction.py` remain compatibility surfaces; new pipeline code
-should not depend on their internal implementation directly.
+Lower-level interfaces in `immunogenicity_prediction.api` support explicit model paths. `core.py`, `default_models.py`, and `immunogenicity_prediction.py` remain compatibility surfaces; new pipeline code should not depend on their internal implementation directly.
 
 ## Pipeline Integration
 
-All three antigen workflows keep immunogenicity disabled by default. Enable it
-only after a valid binding stage:
+All three antigen workflows keep immunogenicity disabled by default. Enable it only after a valid binding stage:
 
 ```yaml
 others:
@@ -214,14 +178,7 @@ others:
   immunogenicity_workers: 8
 ```
 
-The pipeline passes the correct antigen class automatically. A binding sample
-that is skipped by a scale guard, or a peptide-HLA record that cannot be
-evaluated against the required HLA resource, is reported as skipped or not
-evaluable rather than as immunogenicity-negative.
-
-For mutation-derived antigens, MT and matched-WT rows are both scored and
-preserved. MT remains the primary candidate for downstream prioritization; WT
-is a control and must not be counted as a mutation-derived candidate.
+The pipeline selects the model by antigen source. For mutation-derived peptides, it scores both mutant and matched wild-type peptides. Only mutant peptides are prioritised.
 
 ## Reproduction Check
 
@@ -234,21 +191,8 @@ python -m mimicneoai.immunogenicity_prediction.tests.verify_locked_prediction_re
   --device cuda
 ```
 
-The verifier uses an absolute score tolerance of `1e-3` by default to
-accommodate the small floating-point and feature-recalculation differences
-observed across supported runtime environments.
+The verifier uses an absolute score tolerance of `1e-3` by default to accommodate the small floating-point and feature-recalculation differences observed across supported runtime environments.
 
 ## Training and Benchmark Code
 
-`train_immunogenicity.py` and `benchmark/` are research and model-development
-utilities. They are not required for formal inference, and running them does not
-replace or update the frozen default checkpoints. Benchmark helper usage is
-documented in [`benchmark/README.md`](benchmark/README.md).
-
-## Interpretation
-
-`immunogenicity_score` is a model output conditioned on the peptide, HLA
-representation, antigen source, and frozen checkpoint. It should be interpreted
-with its `immunogenicity_status` and input-QC fields. A high score is not direct
-evidence of endogenous processing, HLA presentation, T-cell activation, or
-clinical response.
+Use `train_immunogenicity.py` for model training. For benchmark commands, see [the benchmark guide](benchmark/README.md).

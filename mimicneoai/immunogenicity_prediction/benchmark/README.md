@@ -1,8 +1,6 @@
 # Immunogenicity benchmark helpers
 
-This directory contains generic benchmark utilities for MimicNeoAI
-immunogenicity models. The scripts do not contain project-specific paths,
-private datasets, or local tool installation paths.
+This directory contains generic benchmark utilities for MimicNeoAI immunogenicity models. The scripts do not contain project-specific paths, private datasets, or local tool installation paths.
 
 ## Evaluate prediction files
 

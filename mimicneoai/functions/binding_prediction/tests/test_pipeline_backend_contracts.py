@@ -10,6 +10,7 @@ from unittest.mock import MagicMock, patch
 import yaml
 
 from mimicneoai.cryptic_pipeline import cryptic
+from mimicneoai.functions.pipline_tools import tools
 from mimicneoai.microbial_pipeline import microbial
 from mimicneoai.microbial_pipeline.scripts import microbial_peptides
 from mimicneoai.mutation_derived_pipeline import mutation_derived
@@ -51,6 +52,18 @@ class PipelineBackendContractTest(unittest.TestCase):
             "binding_input_mode": "peptide-core",
             "final_binding_fasta_identity": identity,
         }))
+
+    def test_tool_paths_resolve_relative_to_yaml_but_keep_commands(self) -> None:
+        tool = tools(str(self.root), "Paths", None)
+        paths = tool.get_paths(str(CONFIG_DIR / "paths.yaml"))
+        common = paths["path"]["common"]
+        predictors = common["BINDING_PREDICTORS"]
+        self.assertEqual(common["BCFTOOLS_BIN"], "bcftools")
+        self.assertEqual(predictors["IEDB_MHCI_PYTHON_BIN"], "python3.10")
+        self.assertEqual(
+            predictors["MHCFLURRY_PREDICT_BIN"],
+            str(REPO_ROOT.parent / "mhcflurry/.venv/bin/mhcflurry-predict"),
+        )
 
     def test_packaged_configs_set_expected_binding_defaults(self) -> None:
         mutation = yaml.safe_load((CONFIG_DIR / "mutation_derived_configure.yaml").read_text())
@@ -111,9 +124,9 @@ class PipelineBackendContractTest(unittest.TestCase):
 
         paths = yaml.safe_load((CONFIG_DIR / "paths.yaml").read_text())
         common_paths = paths["path"]["common"]
-        self.assertTrue(common_paths["APPTAINER_BIN"].endswith("/apptainer"))
-        self.assertTrue(common_paths["BCFTOOLS_BIN"].endswith("/bcftools"))
-        self.assertTrue(common_paths["TABIX_BIN"].endswith("/tabix"))
+        self.assertEqual(common_paths["APPTAINER_BIN"], "apptainer")
+        self.assertEqual(common_paths["BCFTOOLS_BIN"], "bcftools")
+        self.assertEqual(common_paths["TABIX_BIN"], "tabix")
         human_proteome = paths["database"]["common"]["HUMAN_PROTEOME"]
         self.assertTrue(
             human_proteome["CANONICAL_FASTA"].endswith(

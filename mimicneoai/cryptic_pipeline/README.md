@@ -1,9 +1,6 @@
 # Cryptic Antigen Pipeline
 
-The cryptic pipeline discovers short open reading frames (sORFs) from known
-noncoding and novel transcripts, evaluates tumor-associated expression and
-genomic evidence, and constructs a traceable peptide Core for HLA binding
-prediction.
+The cryptic pipeline discovers short open reading frames (sORFs) from known noncoding and novel transcripts, evaluates tumor-associated expression and genomic evidence, and constructs a traceable peptide Core for HLA binding prediction.
 
 ## Workflow
 
@@ -25,9 +22,7 @@ Tumor RNA FASTQ + optional matched-normal RNA FASTQ
   -> optional immunogenicity prediction
 ```
 
-The primary output is a peptide Core with parent, expression, coordinate,
-junction, human-reference, and external-normal evidence. Candidates removed by
-QC and candidates deferred only by a computational cap are reported separately.
+The primary output is a peptide Core with parent, expression, coordinate, junction, human-reference, and external-normal evidence. Candidates removed by QC and candidates deferred only by a computational cap are reported separately.
 
 ## Requirements
 
@@ -37,8 +32,7 @@ Install MimicNeoAI from the repository root:
 python -m pip install -e .
 ```
 
-Configure executables, containers, and references in
-[`configures/paths.yaml`](../configures/paths.yaml).
+Configure executables, containers, and references in [`configures/paths.yaml`](../configures/paths.yaml).
 
 | Tool | Validated version | Role |
 |---|---:|---|
@@ -59,9 +53,7 @@ Configure executables, containers, and references in
 | Native binding predictors | see `paths.yaml` | Peptide-HLA binding prediction |
 | pVACtools | 4.2.1 container | Legacy pVACbind backend |
 
-Production Core QC also requires the configured GRCh38 reference, GENCODE
-annotation, reviewed canonical human proteome, and any enabled external-normal
-resources. See the [database guide](../configures/Database_and_Paths.md).
+Production Core QC also requires the configured GRCh38 reference, GENCODE annotation, reviewed canonical human proteome, and any enabled external-normal resources. See the [database guide](../configures/Database_and_Paths.md).
 
 ## Input Layout
 
@@ -84,10 +76,7 @@ samples:
   - Tumor_1,Normal_1
 ```
 
-The tumor drives cryptic discovery, HLA typing, binding, and immunogenicity.
-The matched normal contributes control expression and, when enabled, an
-independent STAR alignment for junction annotation. It does not enter the
-normal sample into downstream cryptic discovery.
+The tumor drives cryptic discovery, HLA typing, binding, and immunogenicity. The matched normal contributes control expression and, when enabled, an independent STAR alignment for junction annotation. It does not enter the normal sample into downstream cryptic discovery.
 
 ## Configuration
 
@@ -97,8 +86,7 @@ Start from the canonical template:
 cp mimicneoai/configures/cryptic_configure.yaml cryptic.run.yaml
 ```
 
-Review the input paths, resource allocation, stage switches, expression policy,
-and Core resources:
+Review the input paths, resource allocation, stage switches, expression policy, and Core resources:
 
 ```yaml
 path:
@@ -130,34 +118,19 @@ samples:
   - Tumor_1,Normal_1
 ```
 
-`args.threads` is the thread budget per sample task, and `args.pool_size`
-controls sample-level concurrency. Account for memory-intensive Trinity and
-alignment stages when setting both values.
+`args.threads` is the thread budget per sample task, and `args.pool_size` controls sample-level concurrency. Account for memory-intensive Trinity and alignment stages when setting both values.
 
 ### Cryptic Core Policies
 
-The generic template enables Core QC and defaults to
-`cryptic_core_qc_v1.0`. The v1.1 policy adds production coordinate, translation,
-and junction contracts. The Core accepts only configured novel/noncoding
-sources, re-evaluates the expression thresholds inside the Core stage, records
-excluded parents, and generates already tiled peptide FASTA files.
+The default `cryptic_core_qc_v1.0` checks transcript source and expression. Version 1.1 adds genomic coordinate, translation and splice junction checks. The workflow records excluded ORFs and generates peptide FASTA files for the retained ORFs.
 
-A missing formal human reference fails closed. Setting
-`allow_missing_human_reference: true` creates an exploratory result and must not
-be routed into a formal binding analysis.
+The human reference is required for binding analysis. Use `allow_missing_human_reference: true` only for exploratory runs.
 
 ### Junction QC
 
-Junction QC is optional in the generic template. With
-`junction_qc.enabled: true`, policy `junction_qc_v1.0` requires every required
-parent junction to have at least two unique tumor split reads. It also reports
-sensitivity at 1, 2, 3, and 5 reads. Intronless parents are retained as
-`not_applicable`; matched-normal junction observations are annotations, not hard
-exclusions.
+With `junction_qc.enabled: true`, each required splice junction must be supported by at least two unique tumour split reads. Junctions in the matched normal sample are recorded separately. This check does not apply to intronless ORFs.
 
-Junction analysis consumes a frozen tumor/control STAR pair table. Provide
-`junction_qc.star_pair_inputs`, or enable both control alignment and automatic
-provenance freezing:
+Junction analysis consumes a frozen tumor/control STAR pair table. Provide `junction_qc.star_pair_inputs`, or enable both control alignment and automatic provenance freezing:
 
 ```yaml
 others:
@@ -168,48 +141,25 @@ junction_qc:
   auto_freeze_star_provenance: true
 ```
 
-STAR completion requires the BAM, `SJ.out.tab`, `Log.final.out`, and `Log.out`.
-Resume additionally validates FASTQ, index, critical STAR parameters, role, and
-output identities. A partial or incompatible STAR directory fails closed rather
-than being overwritten.
+STAR completion requires the BAM, `SJ.out.tab`, `Log.final.out`, and `Log.out`. Resume additionally validates FASTQ, index, critical STAR parameters, role, and output identities. A partial or incompatible STAR directory fails closed rather than being overwritten.
 
 ### External-Normal QC
 
-`others.cryptic_external_normal_qc` is disabled by default because its resource
-bundle is project-specific. Policy v1.0 evaluates exact peptide matches in
-normal smORF and HLA-ligand resources. Policy v1.1 adds strand-aware genomic
-coordinate and reading-frame evidence for trusted parent alignments.
+`others.cryptic_external_normal_qc` is disabled by default because its resource bundle is project-specific. Policy v1.0 evaluates exact peptide matches in normal smORF and HLA-ligand resources. Policy v1.1 adds strand-aware genomic coordinate and reading-frame evidence for trusted parent alignments.
 
-When enabled, resource files and hashes must match the frozen external-normal
-manifest. The final binding input is then produced by step 08c. Binding cannot
-fall back to an earlier FASTA if the 08c contract is missing or invalid.
+When enabled, resource files and hashes must match the frozen external-normal manifest. The final binding input is then produced by step 08c. Binding cannot fall back to an earlier FASTA if the 08c contract is missing or invalid.
 
 ### Candidate Selection
 
-`candidate_selection.mode: all` retains all QC-passed unique peptides. In
-`ranked_cap` mode, all parents first receive the same source, expression,
-coordinate, translation, and junction QC. Eligible parents are then ranked
-deterministically; generated peptides receive the same human-reference and
-external-normal checks before unique caps are applied separately to HLA-I and
-HLA-II.
+`candidate_selection.mode: all` retains all QC-passed unique peptides. In `ranked_cap` mode, all parents first receive the same source, expression, coordinate, translation, and junction QC. Eligible parents are then ranked deterministically; generated peptides receive the same human-reference and external-normal checks before unique caps are applied separately to HLA-I and HLA-II.
 
-If external-normal QC removes an initially selected peptide, step 08c continues
-through the ranked parent stream and applies the complete evidence contract to
-each refill candidate. Cap-external candidates are `deferred` or
-`not_selected_due_to_analysis_cap`; these are computational states, not QC
-failures or binding-negative calls.
+If external-normal QC removes an initially selected peptide, step 08c continues through the ranked parent stream and applies the complete evidence contract to each refill candidate. Cap-external candidates are `deferred` or `not_selected_due_to_analysis_cap`; these are computational states, not QC failures or binding-negative calls.
 
 ### RNA Variant Boundary
 
-`rna_variant_editing_qc.enabled` remains `false` in the current strict main
-configuration. Reference-translation mismatches and RNA-dependent parents are
-retained in provisional or excluded sidecars and do not enter the strict
-primary Core.
+`rna_variant_editing_qc.enabled` remains `false` in the current strict main configuration. Reference-translation mismatches and RNA-dependent parents are retained in provisional or excluded sidecars and do not enter the strict primary Core.
 
-The optional RNA variant helper can assess normalized VCF and read-level
-evidence for exploratory sequence reconstruction. REDIportal is not a required
-dependency of the main pipeline, and RNA-only differences must not be described
-as somatic, non-editing, or tumor-specific mutations.
+The optional RNA variant helper can assess normalized VCF and read-level evidence for exploratory sequence reconstruction. REDIportal is not a required dependency of the main pipeline, and RNA-only differences must not be described as somatic, non-editing, or tumor-specific mutations.
 
 ## Run
 
@@ -252,51 +202,21 @@ Key stages are:
 - `06-aeSEPs`: aberrantly expressed sORF proteins before formal Core QC;
 - `07-orf_genome_annotation`: ORF/CDS genomic alignments and annotations;
 - `08-orf_filter`: parent proteins retained by the ORF-level policy;
-- `08b-cryptic_core_qc`: parent Core, ranked parent stream, unique HLA-I/HLA-II
-  peptide Core, exclusions, evidence sidecars, stagewise counts, and manifest;
-- `08c-external_normal_qc`: tumor-restricted final Core, refill audit, final
-  binding FASTA, and `cryptic_final_peptide_parent_sidecar.tsv`;
+- `08b-cryptic_core_qc`: parent Core, ranked parent stream, unique HLA-I/HLA-II peptide Core, exclusions, evidence sidecars, stagewise counts, and manifest;
+- `08c-external_normal_qc`: tumor-restricted final Core, refill audit, final binding FASTA, and `cryptic_final_peptide_parent_sidecar.tsv`;
 - `09-hla_binding_pred_mimicneoai`: native peptide-Core binding results;
 - `10-immunogenicity_prediction_mimicneoai`: optional cryptic ensemble scores.
 
-The final peptide-parent sidecar is a pre-binding evidence table. It records MHC
-class and all supporting parent occurrences but does not invent an HLA allele.
-Allele-specific evidence is joined after binding.
+The peptide–parent table links each peptide to its HLA class and supporting ORFs. Allele-specific predictions are added at the binding stage.
 
 ## Binding and Immunogenicity
 
-The default native backend uses the `fast` preset. Use `full` for one-stage
-multi-algorithm prediction. The strict Core is accepted only in
-`input_mode=peptide-core`, which prevents a second round of peptide tiling. The
-legacy pVACbind route must be selected explicitly and is not interchangeable
-with the strict peptide-Core contract.
+The default native backend uses the `fast` preset. Use `full` for one-stage multi-algorithm prediction. The strict Core is accepted only in `input_mode=peptide-core`, which prevents a second round of peptide tiling. The legacy pVACbind route must be selected explicitly and is not interchangeable with the strict peptide-Core contract.
 
-When 08c is enabled, binding requires a formal complete manifest,
-`binding_eligible=true`, and an exact size/SHA256 match for the final FASTA. A
-sample skipped by the binding task-scale guard is labeled
-`skipped_due_to_scale`, not non-binding.
+When 08c is enabled, binding requires a formal complete manifest, `binding_eligible=true`, and an exact size/SHA256 match for the final FASTA. A sample skipped by the binding task-scale guard is labeled `skipped_due_to_scale`, not non-binding.
 
-Immunogenicity is disabled by default. The cryptic model is a fixed ten-member
-ensemble, and the formal score is the member mean. Install the model payload and
-HLA pseudosequence resources described in the
-[immunogenicity guide](../immunogenicity_prediction/README.md) before enabling
-this stage.
+Immunogenicity prediction is optional. The cryptic score is the mean predicted probability across ten independently trained models. See the [immunogenicity guide](../immunogenicity_prediction/README.md) for model and HLA pseudosequence requirements.
 
-## Resume and Provenance
+## Resuming an analysis
 
-Core, junction, external-normal, binding, and immunogenicity stages validate
-their relevant input, code, configuration, resource, and output signatures.
-Compatible outputs, including valid zero-candidate FASTA files, can be resumed.
-An incompatible manifest or a changed output fails closed.
-
-Older discovery stages retain stage-specific completion checks. For a policy or
-reference change, use a new output directory or archive the prior stage rather
-than editing an existing formal result in place.
-
-## Interpretation
-
-A cryptic Core peptide is supported by the configured RNA expression and
-sequence-QC policy. Binding, immunogenicity, natural HLA presentation, and
-T-cell recognition remain separate evidence layers. Public RNA-seq results
-support RNA-level candidate discovery only unless independent genomic,
-proteomic, or functional evidence is available.
+The workflow checks inputs and outputs against the stage manifests before reusing completed results. Use a new output directory if the reference data or filtering criteria have changed.

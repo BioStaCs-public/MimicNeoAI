@@ -37,12 +37,6 @@ from typing import Iterable, Optional
 
 import pandas as pd
 
-DEFAULT_EXTRA_TOOL_DIRS = [
-    "/opt/conda/envs/mimicneoai-rna-newzlib/bin",
-    "/opt/conda/envs/mimicneoai-tools/bin",
-    "/opt/conda/envs/mimicneoai-homer/bin",
-]
-
 
 def ts() -> str:
     return time.strftime("%Y-%m-%d %H:%M:%S")
@@ -77,15 +71,12 @@ def build_runtime_env(extra_tool_paths: list[str] | None = None) -> dict[str, st
     path_items: list[str] = []
     path_items.extend(split_path_list(env.get("MIMICNEOAI_TOOL_PATHS")))
     path_items.extend(extra_tool_paths or [])
-    path_items.extend(DEFAULT_EXTRA_TOOL_DIRS)
     path_items.extend(split_path_list(env.get("PATH")))
 
     seen: set[str] = set()
     resolved: list[str] = []
     for item in path_items:
         if item in seen:
-            continue
-        if item.startswith("/opt/conda/") and not Path(item).exists():
             continue
         seen.add(item)
         resolved.append(item)

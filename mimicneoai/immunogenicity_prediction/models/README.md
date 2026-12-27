@@ -1,8 +1,6 @@
 # Immunogenicity Model Payloads
 
-This directory defines the on-disk contract for the frozen source-specific
-immunogenicity checkpoints. Model payloads are intentionally excluded from Git
-and must be restored from the separately distributed MimicNeoAI model bundle.
+Extract the trained models from the [study data](https://doi.org/10.5281/zenodo.22652666) and arrange the checkpoints as shown below.
 
 ## Required Layout
 
@@ -19,10 +17,7 @@ models/default/
     └── member_10.pth
 ```
 
-The microbial and mutation-derived sources each use one checkpoint. Cryptic
-inference requires all ten members and reports their mean score. Missing or
-inconsistent ensemble members are runtime errors; the ensemble must not be
-silently reduced.
+The microbial and mutation-derived models each use one checkpoint. The cryptic score is the mean positive-class probability across all ten models.
 
 ## Checkpoint Identities
 
@@ -48,41 +43,28 @@ cd mimicneoai/immunogenicity_prediction/models/default
 sha256sum microbial/model.pth mutation_derived/model.pth cryptic/member_*.pth
 ```
 
-Every digest must match this table before the payload is used for a formal
-analysis. A different digest is a different model artifact, even if the file
-name is unchanged.
+Compare the hashes with the table above to verify the model version.
 
-## HLA Resource Contract
+## HLA pseudosequences
 
-The checkpoints require the matching NetMHC-derived HLA pseudosequence CSVs
-under:
+The checkpoints require the matching NetMHC-derived HLA pseudosequence CSVs under:
 
 ```text
 mimicneoai/immunogenicity_prediction/resources/hla_pseudoseq/local/
 ```
 
-See the [HLA pseudosequence README](../resources/hla_pseudoseq/README.md) for
-the expected layout and preparation command. Missing HLA alleles are reported
-as not evaluable; they must not be silently replaced with a nearby allele.
+See the [HLA pseudosequence README](../resources/hla_pseudoseq/README.md) for the expected layout and preparation command. Peptide–HLA pairs without a matching pseudosequence are not scored.
 
 ## Runtime Selection
 
-The default runtime resolves this directory automatically. A deployment may
-store the payload elsewhere by setting one of:
+The default runtime resolves this directory automatically. A deployment may store the payload elsewhere by setting one of:
 
 1. `others.immunogenicity_model_root` in the pipeline configuration;
 2. `MIMICNEOAI_IMMUNOGENICITY_MODEL_ROOT` in the environment;
 3. `path.common.IMMUNOGENICITY.MODEL_ROOT` in `paths.yaml`.
 
-The configured root must contain the `microbial`, `mutation_derived`, and
-`cryptic` subdirectories shown above.
+The configured root must contain the `microbial`, `mutation_derived`, and `cryptic` subdirectories shown above.
 
-## Interpretation and Redistribution
+## Redistribution
 
-These checkpoints are frozen inference artifacts. Do not retrain, replace, or
-combine members during a production run. Scores from the three antigen-source
-models are not calibrated for direct cross-source comparison.
-
-Model redistribution and the HLA resource files are governed separately from
-the Apache-licensed source code. Confirm the terms of the supplied model and
-NetMHC resource bundles before redistribution.
+Model redistribution and the HLA resource files are governed separately from the Apache-licensed source code. Confirm the terms of the supplied model and NetMHC resource bundles before redistribution.

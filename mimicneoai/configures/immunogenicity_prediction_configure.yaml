@@ -2,8 +2,8 @@
 path:
   input_csv: "/path/to/input_peptide_hla.csv"
   output_csv: "/path/to/output_predictions.csv"
-  model_path: "/path/to/MimicNeoAI_Microbial_Pred.pth"
-  hla_fasta: "/path/to/hla_prot.fasta"
+  model_path: "mimicneoai/immunogenicity_prediction/models/default/microbial/model.pth"
+  hla_source: "netmhc-pseudoseq"
   # Optional ONNX export path. Leave empty to disable.
   export_onnx: ""
 

@@ -1,9 +1,6 @@
 # Microbial Antigen Pipeline
 
-The microbial pipeline identifies RNA- or DNA-supported microbial protein
-fragments, constructs HLA-I and HLA-II peptide candidates, and optionally runs
-binding and source-specific immunogenicity prediction. It supports both
-single-sample discovery and matched tumor-normal analysis.
+The microbial pipeline identifies RNA- or DNA-supported microbial protein fragments, constructs HLA-I and HLA-II peptide candidates, and optionally runs binding and source-specific immunogenicity prediction. It supports both single-sample discovery and matched tumor-normal analysis.
 
 ## Workflow
 
@@ -23,10 +20,7 @@ FASTQ
   -> optional immunogenicity prediction
 ```
 
-In paired mode, tumor and normal are processed with the same upstream rules.
-Exact peptide sequences observed in the matched normal are removed before the
-tumor peptide Core is finalized. Taxon or protein overlap alone is retained as
-annotation and is not used as a substitute for exact peptide subtraction.
+In paired analyses, tumour peptides are excluded if their exact sequence also occurs in the matched normal sample, irrespective of protein accession or taxon assignment.
 
 ## Requirements
 
@@ -36,9 +30,7 @@ Install MimicNeoAI from the repository root:
 python -m pip install -e .
 ```
 
-The following tools and resources must also be available. Paths to executables,
-containers, and reference data are configured in
-[`configures/paths.yaml`](../configures/paths.yaml).
+The following tools and resources must also be available. Paths to executables, containers, and reference data are configured in [`configures/paths.yaml`](../configures/paths.yaml).
 
 | Tool | Validated version | Role |
 |---|---:|---|
@@ -54,9 +46,7 @@ containers, and reference data are configured in
 | Native binding predictors | see `paths.yaml` | Peptide-HLA binding prediction |
 | Apptainer and pVACtools | 1.4.2 / 4.2.1 | Legacy pVACbind backend |
 
-The microbial reference bundle, PathSeq resources, protein-search database,
-protein-to-taxon catalog, and formal contaminant blacklist are required for a
-production paired run. See the [database guide](../configures/Database_and_Paths.md).
+The microbial reference bundle, PathSeq resources, protein-search database, protein-to-taxon catalog, and formal contaminant blacklist are required for a production paired run. See the [database guide](../configures/Database_and_Paths.md).
 
 ## Input Layout
 
@@ -72,8 +62,7 @@ Each sample is a directory containing paired FASTQ files:
     └── Normal_1.R2.fq.gz
 ```
 
-Single-sample mode lists one sample per entry. Matched-normal mode uses exactly
-one `Tumor,Normal` pair per entry:
+Single-sample mode lists one sample per entry. Matched-normal mode uses exactly one `Tumor,Normal` pair per entry:
 
 ```yaml
 others:
@@ -85,8 +74,7 @@ samples:
   - Tumor_1,Normal_1
 ```
 
-Pair parsing is strict. A pair must contain two different, non-empty sample
-identifiers, and a sample cannot have conflicting roles across pairs.
+Pair parsing is strict. A pair must contain two different, non-empty sample identifiers, and a sample cannot have conflicting roles across pairs.
 
 ## Configuration
 
@@ -121,44 +109,21 @@ samples:
   - Tumor_1,Normal_1
 ```
 
-`args.thread` is the thread budget per concurrently processed task, while
-`args.pool_size` controls task-level concurrency. Their product should not
-exceed the CPUs and memory available to the deployment.
+`args.thread` is the thread budget per concurrently processed task, while `args.pool_size` controls task-level concurrency. Their product should not exceed the CPUs and memory available to the deployment.
 
 ### Protein-hit QC
 
-The normalized protein-hit contract requires:
-
-- percent identity equal to 100;
-- E-value at or below `1e-5`;
-- query coverage at or above 90%;
-- a canonical amino-acid sequence after removal of at most one terminal stop;
-- no internal stop, gap, `X`, or other noncanonical residue.
-
-Missing query coverage fails closed. BLASTX and DIAMOND outputs are normalized
-to the same `protein_hits.filtered.tsv` schema before Core construction.
+Retained alignments require 100% amino acid identity, at least 90% query coverage and an E value no greater than 1 × 10⁻⁵. Hits with missing coverage or non-standard residues are excluded. Both BLASTX and DIAMOND results are written to `protein_hits.filtered.tsv`.
 
 ### Paired Core
 
-`others.run_paired_core_qc: true` builds the peptide Core independently of
-binding. Formal paired runs require the contaminant taxon blacklist configured
-at `database.microbial.BLACKLISTS.CONTAMINANT_TAXIDS`. Setting
-`allow_missing_blacklist: true` is exploratory and is recorded as such in the
-manifest.
+`others.run_paired_core_qc: true` builds the peptide Core independently of binding. Formal paired runs require the contaminant taxon blacklist configured at `database.microbial.BLACKLISTS.CONTAMINANT_TAXIDS`. Setting `allow_missing_blacklist: true` is exploratory and is recorded as such in the manifest.
 
-The early scale guard
-`paired_core_max_estimated_peptide_windows` is a computational protection. A
-sample that exceeds it is recorded as `scale_gate_skipped`; it is not classified
-as biologically negative. Set the value to `0` only for an intentional oversized
-run.
+Samples exceeding `paired_core_max_estimated_peptide_windows` are marked `scale_gate_skipped`. Set the limit to `0` to disable this check.
 
 ### Candidate Selection
 
-`candidate_selection.mode: all` retains the complete QC-passed peptide Core and
-is the generic default. `ranked_cap` ranks microbial source groups and limits
-unique peptide sequences independently for HLA-I and HLA-II. Candidates outside
-the cap are deferred for computation; they are not failed QC records or
-non-binders.
+`candidate_selection.mode: all` retains the complete QC-passed peptide Core and is the generic default. `ranked_cap` ranks microbial source groups and limits unique peptide sequences independently for HLA-I and HLA-II. Candidates outside the cap are deferred for computation; they are not failed QC records or non-binders.
 
 ## Run
 
@@ -197,8 +162,7 @@ Results are sample-centered:
 
 ### Protein-hit products
 
-`06.MicrobialPeptidesIdentification` retains legacy search outputs and writes a
-normalized interface:
+`06.MicrobialPeptidesIdentification` retains legacy search outputs and writes a normalized interface:
 
 - `<sample>.protein_hits.filtered.tsv`: protein hits eligible for downstream QC;
 - `<sample>.protein_hits.excluded.tsv`: excluded records with explicit reasons;
@@ -221,38 +185,14 @@ The legacy FASTA is not a valid paired-mode binding input.
 - `matched_normal_peptide.tsv`: exact matched-normal exclusions;
 - `stagewise_qc.tsv` and `run_manifest.json`: counts and run identity.
 
-The FASTA files already contain tiled peptides. Native binding uses
-`input_mode=peptide-core` and must not tile them a second time.
+The FASTA files already contain tiled peptides. Native binding uses `input_mode=peptide-core` and must not tile them a second time.
 
 ## Binding and Immunogenicity
 
-The default native backend uses `binding_prediction_preset: fast`. Stage 1
-routes candidate peptide-HLA pairs by EL rank, and Stage 2 applies the configured
-multi-algorithm predictor set. Use `full` to bypass Stage 1 routing. The legacy
-pVACbind backend must be selected explicitly.
+The default native backend uses `binding_prediction_preset: fast`. Stage 1 routes candidate peptide-HLA pairs by EL rank, and Stage 2 applies the configured multi-algorithm predictor set. Use `full` to bypass Stage 1 routing. The legacy pVACbind backend must be selected explicitly.
 
-Immunogenicity is disabled by default. Enable
-`run_immunogenicity_prediction` only after binding has produced an eligible
-peptide-HLA table and the microbial runtime model and HLA pseudosequence
-resources are installed. A scale-gated or failed binding run does not produce a
-negative immunogenicity call.
+To enable immunogenicity prediction, set `run_immunogenicity_prediction` to `true` and provide the microbial model and HLA pseudosequences. This step requires peptide–HLA binding predictions.
 
-## Resume and Provenance
+## Resuming an analysis
 
-The paired Core validates input, policy, blacklist, code, and output identities
-through `run_manifest.json`. Compatible completed outputs can be resumed;
-changed inputs or signatures fail closed. Existing outputs should be archived
-or written to a new directory when an intentional policy change requires a
-rebuild.
-
-Some older upstream discovery stages use stage-specific completion checks.
-Inspect their detailed logs before resuming a partial run. Do not infer success
-from the presence of one intermediate file.
-
-## Interpretation
-
-The peptide Core represents sequence candidates supported by the configured
-microbial search and QC policy. Taxonomic abundance, peptide-HLA binding, model
-immunogenicity, mass-spectrometry detection, and natural HLA presentation are
-distinct evidence layers. None should be inferred from another without the
-corresponding result.
+Check the stage logs before resuming a partial run. The paired workflow checks the inputs, settings, contaminant catalogue, code and outputs against `run_manifest.json`. Use a new output directory if these have changed.

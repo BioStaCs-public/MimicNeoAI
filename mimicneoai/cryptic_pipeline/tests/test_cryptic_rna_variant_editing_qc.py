@@ -52,8 +52,8 @@ class CrypticRnaVariantEditingQCTest(unittest.TestCase):
         return f"{chrom}\t{pos}\t.\t{ref}\t{alt}\t{qual}\t{vcf_filter}\tMQ={mq}\tGT:AD:DP\t0/1:{ad}:{dp}"
 
     def test_sample_identity_accepts_bam_sample_column(self) -> None:
-        self.assertTrue(sample_name_matches("/some/path/WP-T-RNA.Aligned.out.sorted.bam", "WP-T-RNA"))
-        self.assertFalse(sample_name_matches("/some/path/WP-N-RNA.Aligned.out.sorted.bam", "WP-T-RNA"))
+        self.assertTrue(sample_name_matches("/some/path/Sample_001_T.Aligned.out.sorted.bam", "Sample_001_T"))
+        self.assertFalse(sample_name_matches("/some/path/Sample_002_T.Aligned.out.sorted.bam", "Sample_001_T"))
 
     def test_vcf_loader_uses_format_ad_and_requires_mq(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

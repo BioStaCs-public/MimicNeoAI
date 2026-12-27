@@ -635,7 +635,14 @@ class tools:
     def _map_paths_recursive(self, node: Any, conv) -> Any:
         """Recursively apply conv() to all leaf values in nested dict/list."""
         if isinstance(node, dict):
-            return {k: self._map_paths_recursive(v, conv) for k, v in node.items()}
+            mapped = {}
+            for key, value in node.items():
+                # Leave bare executable names for PATH lookup.
+                if str(key).endswith("_BIN") and isinstance(value, str) and "/" not in value:
+                    mapped[key] = value
+                else:
+                    mapped[key] = self._map_paths_recursive(value, conv)
+            return mapped
         if isinstance(node, list):
             return [self._map_paths_recursive(v, conv) for v in node]
         return conv(node)

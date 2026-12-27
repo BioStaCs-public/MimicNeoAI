@@ -520,107 +520,17 @@ def is_class_i(allele: str) -> bool:
     return gene in hla_i_set
 
 
-ORDER = ["High", "Moderate", "Weak", "Subthreshold"]
+def assign_tiers(cryptic):
+    from mimicneoai.functions import epitope_tiering
 
-
-def rank_mhci(df: pd.DataFrame) -> pd.DataFrame:
-    df = df.copy()
-    df["Tier"] = "Subthreshold"
-
-    df.loc[
-        (df["Immunogenicity Score"] > 0.5)
-        & (df["Best IC50 Score"] < 500)
-        & (df["Median IC50 Score"] < 500)
-        & (df["Best Percentile"] < 2)
-        & (df["Median Percentile"] < 2)
-        & (df["TPM_tumor"] > 5)
-        & (df["log2FC"] > 4),
-        "Tier",
-    ] = "Weak"
-
-    df.loc[
-        (df["Immunogenicity Score"] > 0.6)
-        & (df["Best IC50 Score"] < 300)
-        & (df["Median IC50 Score"] < 300)
-        & (df["Best Percentile"] < 1)
-        & (df["Median Percentile"] < 1)
-        & (df["TPM_tumor"] > 7)
-        & (df["log2FC"] > 5),
-        "Tier",
-    ] = "Moderate"
-
-    df.loc[
-        (df["Immunogenicity Score"] > 0.8)
-        & (df["Best IC50 Score"] < 50)
-        & (df["Median IC50 Score"] < 50)
-        & (df["Best Percentile"] < 0.5)
-        & (df["Median Percentile"] < 0.5)
-        & (df["TPM_tumor"] > 10)
-        & (df["log2FC"] > 6),
-        "Tier",
-    ] = "High"
-
-    df["Tier"] = pd.Categorical(df["Tier"], categories=ORDER, ordered=True)
-    return df
-
-
-def rank_mhcii_strict(df: pd.DataFrame) -> pd.DataFrame:
-    df = df.copy()
-    df["Tier"] = "Subthreshold"
-
-    df.loc[
-        (df["Immunogenicity Score"] > 0.6)
-        & (df["Best IC50 Score"] < 250)
-        & (df["Median IC50 Score"] < 250)
-        & (df["Best Percentile"] < 1)
-        & (df["Median Percentile"] < 1)
-        & (df["TPM_tumor"] > 5)
-        & (df["log2FC"] > 4),
-        "Tier",
-    ] = "Weak"
-
-    df.loc[
-        (df["Immunogenicity Score"] > 0.7)
-        & (df["Best IC50 Score"] < 150)
-        & (df["Median IC50 Score"] < 150)
-        & (df["Best Percentile"] < 0.5)
-        & (df["Median Percentile"] < 0.5)
-        & (df["TPM_tumor"] > 7)
-        & (df["log2FC"] > 5),
-        "Tier",
-    ] = "Moderate"
-
-    df.loc[
-        (df["Immunogenicity Score"] > 0.9)
-        & (df["Best IC50 Score"] < 20)
-        & (df["Median IC50 Score"] < 20)
-        & (df["Best Percentile"] < 0.1)
-        & (df["Median Percentile"] < 0.1)
-        & (df["TPM_tumor"] > 10)
-        & (df["log2FC"] > 6),
-        "Tier",
-    ] = "High"
-
-    df["Tier"] = pd.Categorical(df["Tier"], categories=ORDER, ordered=True)
-    return df
-
-
-def assign_tiers(cryptic_epitopes_annot_aafeatures_inferenced: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-    cryptic = cryptic_epitopes_annot_aafeatures_inferenced.copy()
-
+    cryptic = cryptic.reset_index(drop=True)
     mask_i = cryptic["HLA Allele"].astype(str).apply(is_class_i)
-    mhci_raw = cryptic[mask_i].copy()
-    mhcii_raw = cryptic[~mask_i].copy()
-
-    mhci = rank_mhci(mhci_raw)
-    mhcii = rank_mhcii_strict(mhcii_raw)
-
-    mhci["Score"] = mhci["Tier"].astype(str)
-    mhcii["Score"] = mhcii["Tier"].astype(str)
-
-    mhci = mhci.sort_values("Tier")
-    mhcii = mhcii.sort_values("Tier")
-    return mhci, mhcii
+    cryptic["hla_class"] = np.where(mask_i, "HLA-I", "HLA-II")
+    thresholds = epitope_tiering.load_thresholds()
+    cryptic = epitope_tiering.assign_tiers(cryptic, "cryptic", thresholds)
+    cryptic["Score"] = cryptic["Tier"].astype(str)
+    cryptic = cryptic.drop(columns="hla_class")
+    return cryptic.loc[mask_i].sort_values("Tier"), cryptic.loc[~mask_i].sort_values("Tier")
 
 
 def parse_args():
