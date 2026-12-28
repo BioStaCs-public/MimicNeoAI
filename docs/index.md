@@ -13,14 +13,14 @@ hide:
     <p>MimicNeoAI broadens the search for cancer vaccine targets beyond tumour mutations. It integrates cryptic, microbial and mutation-derived epitope discovery with source-specific immunogenicity prediction, candidate prioritisation and molecular mimicry analysis.</p>
   </div>
   <nav class="mn-shortcuts" aria-label="Getting started">
-    <a class="mn-download" href="__REPO__/archive/refs/heads/main.zip">Download source (.zip)</a>
+    <a class="mn-download" href="installation/">Download and install</a>
     <a href="quick-start/">Quick start</a>
   </nav>
 </header>
 <nav class="mn-directory" aria-label="Documentation directory">
   <section>
     <h2>Get started</h2>
-    <a href="installation/">Install MimicNeoAI</a>
+    <a href="installation/">Linux bundle or source code</a>
     <a href="database-and-paths/">Set up tools and databases</a>
     <a href="cli/">Prepare sample inputs</a>
     <a href="database-and-paths/#preflight-checklist">Check your setup</a>
@@ -46,5 +46,5 @@ hide:
     <a href="resources/">Downloads and citation</a>
   </section>
 </nav>
-<p class="mn-version">This guide covers the <a href="__REPO__">development version</a>. Study release: <a href="https://doi.org/10.5281/zenodo.25601656">v0.1.0 on Zenodo</a>.</p>
+<p class="mn-version">MimicNeoAI v0.2.0-beta · <a href="__REPO__">Source code</a> · <a href="https://doi.org/10.5281/zenodo.25601656">Study version (v0.1.0)</a></p>
 </div>

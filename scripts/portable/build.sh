@@ -25,13 +25,14 @@ pip=(builder/bin/python -I -B -m pip --isolated --disable-pip-version-check)
 "${pip[@]}" wheel --no-deps --no-build-isolation --no-index --wheel-dir wheels ./source
 mv wheels/vatools-6.1.0-py3-none-any.whl upstream.whl
 "$py" -I -B "$here/compact.py" reporter upstream.whl wheels
-"$py" -I -B -m pip --isolated --disable-pip-version-check install \
-    --prefix "$work/packages" --ignore-installed --no-index --no-compile --no-cache-dir \
-    --find-links wheels --only-binary=:all: 'mimicneoai[cryptic,immunogenicity,train]'
-
 wheel=(wheels/mimicneoai-*.whl)
 version=$(basename "${wheel[0]}" | cut -d- -f2)
-name="mimicneoai-$version-linux-x86_64"
+"$py" -I -B -m pip --isolated --disable-pip-version-check install \
+    --prefix "$work/packages" --ignore-installed --no-index --no-compile --no-cache-dir \
+    --find-links wheels --only-binary=:all: "mimicneoai[cryptic,immunogenicity,train]==$version"
+
+label=$(PYTHONPATH="$work/source" "$py" -B -s -c 'from mimicneoai import __version_label__; print(__version_label__)')
+name="mimicneoai-$label-linux-x86_64"
 root="$work/$name"
 mkdir -p "$root"/{runtime,bin,libexec,config}
 mv python "$root/runtime/"

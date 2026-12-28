@@ -8,7 +8,7 @@ The workflow derives candidate peptides from the retained sORFs and checks their
 
 ## Requirements
 
-Follow the [installation guide](../README.md#installation). For genomic coordinate checks, install the `cryptic` extra from the repository root:
+The [Linux bundle](../README.md#installation) includes `pysam` for genomic coordinate checks. If you installed from source, run this from the repository root:
 
 ```bash
 python -m pip install -e '.[cryptic]'

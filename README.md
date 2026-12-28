@@ -8,6 +8,8 @@ To look for potential molecular mimicry, MimicNeoAI compares peptide sequences a
 
 ## Project Status
 
+This beta is intended for research and evaluation. Please [report any problems](https://github.com/BioStaCs-public/MimicNeoAI/issues) with installation, compatibility or workflow execution.
+
 Read the [online documentation](https://biostacs-public.github.io/MimicNeoAI/) for installation instructions, workflow guides and the command reference.
 
 This guide describes the current GitHub version. For the software used in the study (v0.1.0) and the accompanying analysis scripts, see the [Zenodo software archive](https://doi.org/10.5281/zenodo.25601656). The [study data and trained models](https://doi.org/10.5281/zenodo.22652666) are available separately.
@@ -30,7 +32,36 @@ The default workflows assess HLA binding for peptides of 8–11 amino acids (HLA
 
 ## Installation
 
-Use Linux with Python 3.10 or later. From the directory containing `pyproject.toml` in your [GitHub checkout](https://github.com/BioStaCs-public/MimicNeoAI), run:
+### Linux x86_64 · CPU
+
+The portable bundle includes Python, CPU-only PyTorch and the Python dependencies for all three workflows. You do not need Conda, a separate Python installation or administrator privileges.
+
+Open [GitHub Releases](https://github.com/BioStaCs-public/MimicNeoAI/releases). Under **v0.2.0-beta → Assets**, look for `mimicneoai-0.2.0-beta-linux-x86_64.tar.xz` (157 MiB) and `SHA256SUMS`. Download both to the same directory. If the bundle is not listed, use the [source installation](#install-from-source) below.
+
+From the download directory, check the archive, extract it and add the commands to your current shell:
+
+```bash
+sha256sum --ignore-missing -c SHA256SUMS
+tar -xJf mimicneoai-0.2.0-beta-linux-x86_64.tar.xz
+export PATH="$PWD/mimicneoai-0.2.0-beta-linux-x86_64/bin:$PATH"
+mimicneoai --version
+mimicneoai cryptic --help
+```
+
+The checksum should report `OK` and the version should read `mimicneoai 0.2.0-beta`. Keep the extracted directory intact. To use the commands in future sessions, add its absolute `bin` path to your shell profile.
+
+The CPU bundle was tested on Ubuntu 22.04 and 24.04, Debian 12 and Rocky Linux 8 and 9.
+
+### Install from source
+
+Choose this option to work with the latest code or use your own Python environment. On Linux with Python 3.10 or later, [download the source ZIP](https://github.com/BioStaCs-public/MimicNeoAI/archive/refs/heads/main.zip) and extract it, or clone the repository:
+
+```bash
+git clone https://github.com/BioStaCs-public/MimicNeoAI.git
+cd MimicNeoAI
+```
+
+In the directory containing `pyproject.toml`, run:
 
 ```bash
 python3 -m venv .venv
@@ -52,15 +83,16 @@ The base installation includes help for all commands. To train models, install t
 
 PyTorch must match the host CPU or CUDA runtime. For isolated CPU and CUDA 11.8 environments, see the [immunogenicity runtime guide](docs/immunogenicity.md#runtime-environment).
 
-## References and External Software
+### Before your first analysis
 
-Installing the Python package does not install external programs, reference databases or trained models. Check the requirements for [cryptic](docs/cryptic.md#requirements), [microbial](docs/microbial.md#requirements) or [mutation-derived](docs/mutation-derived.md#requirements) discovery. Set the paths for your installation in [`paths.yaml`](mimicneoai/config/paths.yaml).
+Both installations provide the command-line tools. External programs, reference databases and trained models are separate downloads.
 
-Relative paths in this file start at the directory containing the YAML. For example, the default configuration expects the binding predictor directories alongside the MimicNeoAI repository. Executable names without a directory, such as `bcftools`, are looked up on `PATH`.
-
-The [database guide](docs/database-and-paths.md) describes the reference layout, the optional `download_database` command and resources you need to obtain separately. If you plan to score immunogenicity, also configure the [trained models](mimicneoai/immunogenicity/models/README.md) and [HLA pseudosequences](mimicneoai/immunogenicity/resources/hla_pseudoseq/README.md).
+- **Starting from sequencing reads?** Check the requirements for [cryptic](docs/cryptic.md#requirements), [microbial](docs/microbial.md#requirements) or [mutation-derived](docs/mutation-derived.md#requirements) discovery. Copy the paths template into your project as `paths.yaml`. In the extracted bundle it is at `config/paths.yaml`; in a source checkout it is at [`mimicneoai/config/paths.yaml`](mimicneoai/config/paths.yaml). [Set the paths](docs/database-and-paths.md) for your tools and references, then follow the [quick start](#quick-start).
+- **Starting from a peptide–HLA table?** You can skip read processing. Set up the [trained models and HLA pseudosequences](docs/immunogenicity.md#runtime-assets) and run [immunogenicity prediction](docs/immunogenicity.md#command-line-use).
 
 ## Quick Start
+
+These examples assume that MimicNeoAI is [installed](#installation) and that you have [configured your tools and references](docs/database-and-paths.md) in `paths.yaml` in the current directory. If you saved it elsewhere, change the path after `-p`.
 
 ### Run from FASTQ files
 
@@ -72,13 +104,13 @@ Choose **one** of the examples below and replace the example paths with your fil
 mimicneoai cryptic \
   -s T1 -1 T1_R1.fastq.gz -2 T1_R2.fastq.gz \
   --normal N1 --normal-r1 N1_R1.fastq.gz --normal-r2 N1_R2.fastq.gz \
-  -o results -t 16
+  -p paths.yaml -o results -t 16
 ```
 
 **Microbial discovery from tumour RNA alone.** No matched normal is available in this example, so the results have not been filtered against normal tissue from this patient.
 
 ```bash
-mimicneoai microbial -s T1 -1 T1_R1.fastq.gz -2 T1_R2.fastq.gz -o results -t 16
+mimicneoai microbial -s T1 -1 T1_R1.fastq.gz -2 T1_R2.fastq.gz -p paths.yaml -o results -t 16
 ```
 
 **Mutation-derived discovery from matched exomes.** Supply the BED file for the regions targeted by the capture assay.
@@ -87,7 +119,7 @@ mimicneoai microbial -s T1 -1 T1_R1.fastq.gz -2 T1_R2.fastq.gz -o results -t 16
 mimicneoai mutation-derived \
   -s T1 -1 T1_WES_R1.fastq.gz -2 T1_WES_R2.fastq.gz \
   --normal N1 --normal-r1 N1_WES_R1.fastq.gz --normal-r2 N1_WES_R2.fastq.gz \
-  --bed targets.bed -o results -t 16
+  --bed targets.bed -p paths.yaml -o results -t 16
 ```
 
 For these examples, look under [`results/Cryptic/T1/`](docs/cryptic.md#outputs), [`results/Microbial/T1/`](docs/microbial.md#outputs) or [`results/Mutation-derived/T1/`](docs/mutation-derived.md#outputs). The linked guides identify the candidate tables and prediction files. To see the options for any workflow, append `--help` to the command name, for example `mimicneoai cryptic --help`.
@@ -95,7 +127,7 @@ For these examples, look under [`results/Cryptic/T1/`](docs/cryptic.md#outputs),
 If you already group reads in [directories named after sample IDs](docs/cli.md#one-sample-or-pair), use `-i reads` instead of individual FASTQ paths. For several patients, create a [sample sheet](docs/cli.md#multiple-samples). The following example runs up to three tumour–normal pairs at once, with 16 threads per job:
 
 ```bash
-mimicneoai cryptic --sample-sheet samples.tsv -o results -t 16 -j 3
+mimicneoai cryptic --sample-sheet samples.tsv -p paths.yaml -o results -t 16 -j 3
 ```
 
 ### Reuse existing HLA typing
@@ -103,7 +135,7 @@ mimicneoai cryptic --sample-sheet samples.tsv -o results -t 16 -j 3
 If you have an HLA-HD final result file for the patient, supply it with `--hla-file`. The workflow checks the file, copies it into the usual result directory and skips HLA-HD. For multiple patients, use `{sample}` in the path. For example, the pair `T1,N1` uses `typing/T1_final.result.txt`.
 
 ```bash
-mimicneoai cryptic --sample-sheet samples.tsv -o results \
+mimicneoai cryptic --sample-sheet samples.tsv -p paths.yaml -o results \
   --hla-file 'typing/{sample}_final.result.txt'
 ```
 

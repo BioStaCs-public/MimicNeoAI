@@ -4,8 +4,9 @@ import sys
 from unittest.mock import patch
 
 import pytest
+from packaging.version import Version
 
-from mimicneoai import __version__
+from mimicneoai import __version__, __version_label__
 from mimicneoai.cli.main import main
 
 
@@ -14,7 +15,8 @@ def test_version(flag, capsys):
     with pytest.raises(SystemExit) as stop:
         main([flag])
     assert stop.value.code == 0
-    assert capsys.readouterr().out.strip() == f"mimicneoai {__version__}"
+    assert capsys.readouterr().out.strip() == f"mimicneoai {__version_label__}"
+    assert Version(__version_label__) == Version(__version__)
 
 
 @pytest.mark.parametrize("command, option", [

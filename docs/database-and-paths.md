@@ -1,16 +1,18 @@
-# Database and Path Configuration
+# Tools and databases
 
-All three antigen workflows read executable and reference locations from one shared `paths.yaml` file. The packaged template is:
+All three discovery workflows read tool and reference locations from `paths.yaml`. Copy the template into your project before editing it. From the directory where you extracted the Linux bundle, run:
 
-```text
-mimicneoai/config/paths.yaml
+```bash
+cp -i mimicneoai-0.2.0-beta-linux-x86_64/config/paths.yaml ./paths.yaml
 ```
 
-The template documents the expected reference layout. It is not evidence that every resource or licensed predictor is present on a new system.
+For a source installation, copy `mimicneoai/config/paths.yaml` from the checkout instead. Set the paths for [cryptic](cryptic.md#requirements), [microbial](microbial.md#requirements) or [mutation-derived](mutation-derived.md#requirements) discovery. Pass the edited file with `-p paths.yaml`. Without `-p`, MimicNeoAI reads its packaged defaults, not your local copy.
 
-## Reference Bundle
+## Reference files
 
-The optional download helper retrieves and extracts the MimicNeoAI database bundle:
+The [study data on Zenodo](https://doi.org/10.5281/zenodo.22652666) include the custom microbial reference database and trained models. Obtain the other references and licensed tools from their providers. For immunogenicity prediction, see [models and HLA sequences](immunogenicity.md#runtime-assets).
+
+If you have access to the database bundle server, you can use the optional helper:
 
 ```bash
 mimicneoai download_database --target-dir /path/to/MimicNeoAI_database
@@ -32,7 +34,7 @@ mimicneoai <pipeline> \
 
 Relative values inside an explicitly supplied `paths.yaml` are resolved against the directory containing that YAML file. Absolute paths are accepted and are preferable for shared or containerized deployments.
 
-When `-p` is omitted, MimicNeoAI attempts to load the packaged `mimicneoai/config/paths.yaml`. That default is intended as a template and usually requires a database layout compatible with the repository.
+If you move the YAML file, check its relative paths again. Executable names without a directory, such as `bcftools`, are looked up on `PATH`.
 
 ## Configuration Sections
 

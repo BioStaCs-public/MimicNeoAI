@@ -3,7 +3,7 @@
 import argparse
 import sys
 
-from mimicneoai import __version__
+from mimicneoai import __version_label__
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -14,7 +14,7 @@ def main(argv: list[str] | None = None) -> int:
         epilog="For input requirements and examples, try mimicneoai cryptic --help.",
         allow_abbrev=False,
     )
-    parser.add_argument("-V", "--version", action="version", version=f"%(prog)s {__version__}")
+    parser.add_argument("-V", "--version", action="version", version=f"%(prog)s {__version_label__}")
     commands = parser.add_subparsers(dest="command", required=True, title="commands", metavar="COMMAND")
     commands.add_parser("download_database", help="Download and extract the reference database")
     commands.add_parser("cryptic", help="Find cryptic peptides in matched tumour and normal RNA")
