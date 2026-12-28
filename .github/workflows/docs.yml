@@ -37,7 +37,10 @@ jobs:
 
   deploy:
     needs: build
-    if: github.repository == 'TaoChen-Code/MimicNeoAI' && github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.repository == 'BioStaCs-public/MimicNeoAI' ||
+       github.repository == 'TaoChen-Code/MimicNeoAI')
     runs-on: ubuntu-latest
     permissions:
       pages: write
