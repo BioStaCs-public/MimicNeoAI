@@ -1,4 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 42" fill="none">
-  <path d="M5 32V10l16 16L37 10v22" stroke="#009d93" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <g fill="#5866eb"><circle cx="21" cy="10" r="4.3"/><circle cx="21" cy="35" r="3.2"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round">
+  <title>MimicNeoAI</title>
+  <desc>Three wing patterns converge at the body, representing cryptic, microbial and mutation-derived epitopes.</desc>
+  <style>
+    :root { color: #4E7F99; }
+    .cryptic { color: #81A4B8; }
+    .microbial { color: #E88C8C; }
+    @media (max-width: 32px) {
+      svg { stroke-width: 3.7; }
+    }
+    @media (max-width: 20px) {
+      svg { stroke-width: 4.5; }
+    }
+  </style>
+  <path class="cryptic" d="M4.6 23Q2.7 16 3 8C15 11 26 20 32 34C38 20 49 11 61 8Q61.3 16 59.4 23"/>
+  <path class="microbial" fill="currentColor" fill-opacity=".23" d="M12 38.3Q6 35 4.6 23Q18 20 32 35Q46 20 59.4 23Q58 35 52 38.3"/>
+  <path class="mutation" fill="currentColor" fill-opacity=".2" d="M32 35C25 33 14 33 10 41C5 52 15 58 22 53C27 49 30 40 32 35C34 40 37 49 42 53C49 58 59 52 54 41C50 33 39 33 32 35Z"/>
+  <path d="M32 30V46"/>
+  <path d="M25 10Q32 15 32 30Q32 15 39 10" stroke-width="2.6"/>
 </svg>

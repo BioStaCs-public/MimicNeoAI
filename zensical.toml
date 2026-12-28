@@ -1,11 +1,12 @@
 [project]
 site_name = "MimicNeoAI"
-site_description = "Discover microbial, cryptic and mutation-derived epitopes, prioritise candidates and compare peptides across antigen sources."
+site_description = "Discover cryptic, microbial and mutation-derived epitopes, prioritise candidates and compare peptides across antigen sources."
 site_url = "__SITE__"
 repo_url = "__REPO__"
 repo_name = "GitHub"
-copyright = "MimicNeoAI · Apache 2.0"
+copyright = "Copyright © 2010–2026 BioStaCs · Apache 2.0"
 extra_css = ["assets/site.css"]
+extra_javascript = ["assets/code.js"]
 
 nav = [
   { "Home" = "index.md" },
@@ -16,8 +17,8 @@ nav = [
   ] },
   { "Workflows" = [
     { "Quick start" = "quick-start.md" },
-    { "Microbial" = "microbial.md" },
     { "Cryptic" = "cryptic.md" },
+    { "Microbial" = "microbial.md" },
     { "Mutation-derived" = "mutation-derived.md" },
     { "HLA binding" = "binding.md" },
     { "Immunogenicity" = "immunogenicity.md" },

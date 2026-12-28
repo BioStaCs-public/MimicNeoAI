@@ -1,14 +1,14 @@
 # Immunogenicity Prediction
 
-MimicNeoAI predicts the immunogenicity of peptide–HLA pairs using independently trained models for microbial, cryptic and mutation-derived peptides. Scores are interpreted within each antigen source. They estimate the potential to elicit a T-cell response.
+MimicNeoAI predicts the immunogenicity of peptide–HLA pairs using independently trained models for cryptic, microbial and mutation-derived peptides. Scores are interpreted within each antigen source. They estimate the potential to elicit a T-cell response.
 
 ## Model Scope
 
 | Antigen class | Runtime model | Aggregation |
 |---|---|---|
+| `cryptic` | Ten independently trained checkpoints | Mean of ten member scores |
 | `microbial` | One source-specific checkpoint | Single-model score |
 | `mutation_derived` | One source-specific checkpoint | Single-model score |
-| `cryptic` | Ten independently trained checkpoints | Mean of ten member scores |
 
 The models use 34-residue HLA pseudosequences and 25 peptide physicochemical features. Each checkpoint stores the feature means and standard deviations estimated from the corresponding training set.
 
@@ -47,12 +47,12 @@ Model checkpoints are recovered separately and are not committed to Git:
 
 ```text
 mimicneoai/immunogenicity/models/default/
+├── cryptic/
+│   ├── member_01.pth
+│   ├── ...
+│   └── member_10.pth
 ├── microbial/model.pth
-├── mutation_derived/model.pth
-└── cryptic/
-    ├── member_01.pth
-    ├── ...
-    └── member_10.pth
+└── mutation_derived/model.pth
 ```
 
 The expected checkpoint hashes are recorded in the [model payload README](../mimicneoai/immunogenicity/models/README.md).

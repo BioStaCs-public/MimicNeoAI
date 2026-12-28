@@ -52,7 +52,7 @@ def command_reference():
         "These examples and options come from the discovery commands in this checkout.",
         "For sample sheets, path resolution and YAML overrides, see [Samples and configuration](cli.md).",
     ]
-    for name in ("microbial", "cryptic", "mutation-derived"):
+    for name in ("cryptic", "microbial", "mutation-derived"):
         parser = pipeline_parser(name)
         help_text = parser.format_help()
         lines.extend([f"## {name}", f"[Open the workflow guide]({name}.md)",

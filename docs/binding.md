@@ -1,12 +1,12 @@
 # Native Binding Prediction Backend
 
-MimicNeoAI provides a local binding-prediction backend shared by the microbial, cryptic, and mutation-derived antigen pipelines. All three packaged workflow templates use the native `mimicneoai` backend with the `fast` preset by default. The legacy `pvactools` backend remains available only when selected explicitly.
+MimicNeoAI provides a local binding-prediction backend shared by the cryptic, microbial, and mutation-derived antigen pipelines. All three packaged workflow templates use the native `mimicneoai` backend with the `fast` preset by default. The legacy `pvactools` backend remains available only when selected explicitly.
 
 ## Pipeline Boundary
 
-- Mutation-derived antigens use external pVACtools only for VCF conversion and WT/MT protein FASTA generation. MimicNeoAI builds mutation-covering peptide windows, predicts binding, and writes a pVACseq-compatible merged table.
 - Cryptic and microbial antigens read their peptide FASTA directly, build de-duplicated peptide-HLA-algorithm tasks, and write a pVACbind-compatible merged table.
 - Matched-normal microbial analyses first build a tumor-only peptide Core. Their FASTA input is already tiled; it is passed with `--input-mode peptide-core` so the common workflow writes one epitope-window row per FASTA record instead of sliding windows across it again.
+- Mutation-derived antigens use external pVACtools only for VCF conversion and WT/MT protein FASTA generation. MimicNeoAI builds mutation-covering peptide windows, predicts binding, and writes a pVACseq-compatible merged table.
 - The common runner does not perform antigen-specific biological filtering.
 
 ## Configuration
@@ -44,6 +44,16 @@ The task limit is evaluated after peptide-window construction but before `bindin
 
 ## Output Layout
 
+Cryptic and microbial native output:
+
+```text
+<binding_step>_mimicneoai/
+├── mimicneoai_epitope_tasks
+├── mimicneoai_binding_predictions
+├── combined
+└── <sample>.mimicneoai_binding.summary.json
+```
+
 Mutation-derived output:
 
 ```text
@@ -54,16 +64,6 @@ Mutation-derived output:
 ├── 03_binding_predictions
 ├── 04_merged_epitopes
 └── archive
-```
-
-Cryptic and microbial native output:
-
-```text
-<binding_step>_mimicneoai/
-├── mimicneoai_epitope_tasks
-├── mimicneoai_binding_predictions
-├── combined
-└── <sample>.mimicneoai_binding.summary.json
 ```
 
 ## Resume Rules

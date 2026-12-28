@@ -1,6 +1,6 @@
 # Molecular Mimicry
 
-MimicNeoAI compares microbial, cryptic and mutation-derived peptides within each patient to identify sequence-similar pairs. It then uses HLA-I binding predictions, when available, to identify predicted mimicry candidates.
+MimicNeoAI compares cryptic, microbial and mutation-derived peptides within each patient to identify sequence-similar pairs. It then uses HLA-I binding predictions, when available, to identify predicted mimicry candidates.
 
 ## Cross-source Peptide Sequence Matching
 
@@ -72,14 +72,14 @@ The tab-delimited input manifest has one row per patient and antigen source:
 
 | patient_id | antigen_source | input_format | peptide_path | provenance_path | run_manifest_path | binding_path |
 |---|---|---|---|---|---|---|
-| Patient_1 | microbial | microbial_core_v1 | `<microbial-core.tsv>` | `<parent-map.tsv>` | `<run-manifest.json>` | `<binding.tsv>` |
 | Patient_1 | cryptic | cryptic_final_core_v1_1 | `<cryptic-core.tsv>` | `<final-sidecar.tsv>` | `<run-manifest.json>` | `<binding.tsv>` |
+| Patient_1 | microbial | microbial_core_v1 | `<microbial-core.tsv>` | `<parent-map.tsv>` | `<run-manifest.json>` | `<binding.tsv>` |
 | Patient_1 | mutation-derived | mutation_epitope_windows_v1 | `<epitope-windows.tsv>` | | | `<binding.tsv>` |
 
 Relative paths are resolved from the manifest directory. Supported formats are:
 
-- `microbial_core_v1`: paired microbial Core records with `peptide_qc_status=core`;
 - `cryptic_final_core_v1_1`: final external-normal-QC records with `peptide_core_status=core`;
+- `microbial_core_v1`: paired microbial Core records with `peptide_qc_status=core`;
 - `mutation_epitope_windows_v1`: mutation-covering MT windows and event-level WT controls;
 - `generic_peptide_table_v1`: a portable table containing `peptide`, `peptide_id`, `mhc_class`, and `qc_status=core`.
 

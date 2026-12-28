@@ -18,4 +18,4 @@ These tables depend on how the discovery workflow was run. Check [the inputs for
 
 ## Can I reuse an output directory?
 
-For an interrupted run, keep the same files and settings and check the log for the last completed step. If reads, references or analysis settings have changed, use a new output directory. See the resume rules for [microbial](microbial.md#resuming-an-analysis), [cryptic](cryptic.md#resuming-an-analysis) and [mutation-derived](mutation-derived.md#resuming-an-analysis) analyses.
+For an interrupted run, keep the same files and settings and check the log for the last completed step. If reads, references or analysis settings have changed, use a new output directory. See the resume rules for [cryptic](cryptic.md#resuming-an-analysis), [microbial](microbial.md#resuming-an-analysis) and [mutation-derived](mutation-derived.md#resuming-an-analysis) analyses.

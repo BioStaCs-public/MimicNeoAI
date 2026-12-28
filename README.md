@@ -2,7 +2,7 @@
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE) [![Python](https://img.shields.io/badge/Python-%3E%3D3.10-3776AB.svg)](pyproject.toml) [![Development status](https://img.shields.io/badge/status-research%20beta-orange.svg)](#project-status)
 
-MimicNeoAI identifies candidate epitopes from tumour sequencing data. It searches for peptides derived from somatic mutations, microbial proteins and short open reading frames in non-coding or newly assembled transcripts. You can predict HLA binding, score immunogenicity with a model trained for each source and prioritise candidates for further study.
+MimicNeoAI identifies candidate epitopes from tumour sequencing data. It searches for peptides derived from short open reading frames in non-coding or newly assembled transcripts, microbial proteins and somatic mutations. You can predict HLA binding, score immunogenicity with a model trained for each source and prioritise candidates for further study.
 
 To look for potential molecular mimicry, MimicNeoAI compares peptide sequences across antigen sources within the same patient.
 
@@ -18,8 +18,8 @@ Choose a discovery workflow based on the samples you have. You can run each work
 
 | Command | What you need | What you get |
 |---|---|---|
-| [`microbial`](docs/microbial.md) | Tumour RNA-seq or whole-genome sequencing, optionally with a matched normal | Candidate peptides from microbial protein matches. With a matched normal, the workflow excludes peptides found in both samples. |
 | [`cryptic`](docs/cryptic.md) | Tumour and matched normal RNA-seq | Candidate peptides from short open reading frames in transcripts with higher expression in the tumour. |
+| [`microbial`](docs/microbial.md) | Tumour RNA-seq or whole-genome sequencing, optionally with a matched normal | Candidate peptides from microbial protein matches. With a matched normal, the workflow excludes peptides found in both samples. |
 | [`mutation-derived`](docs/mutation-derived.md) | Tumour and matched normal whole-exome sequencing plus a capture BED file | Peptides spanning somatic mutations, linked to the variant and a wild-type control where available. |
 
 The default workflows assess HLA binding for peptides of 8–11 amino acids (HLA-I) and 13–17 amino acids (HLA-II). What you do next depends on your question:
@@ -51,7 +51,7 @@ PyTorch must match the host CPU or CUDA runtime. For isolated CPU and CUDA 11.8 
 
 ## References and External Software
 
-Installing the Python package does not install external programs, reference databases or trained models. Check the requirements for [microbial](docs/microbial.md#requirements), [cryptic](docs/cryptic.md#requirements) or [mutation-derived](docs/mutation-derived.md#requirements) discovery. Set the paths for your installation in [`paths.yaml`](mimicneoai/config/paths.yaml).
+Installing the Python package does not install external programs, reference databases or trained models. Check the requirements for [cryptic](docs/cryptic.md#requirements), [microbial](docs/microbial.md#requirements) or [mutation-derived](docs/mutation-derived.md#requirements) discovery. Set the paths for your installation in [`paths.yaml`](mimicneoai/config/paths.yaml).
 
 Relative paths in this file start at the directory containing the YAML. For example, the default configuration expects the binding predictor directories alongside the MimicNeoAI repository. Executable names without a directory, such as `bcftools`, are looked up on `PATH`.
 
@@ -63,12 +63,6 @@ The [database guide](docs/database-and-paths.md) describes the reference layout,
 
 Choose **one** of the examples below and replace the example paths with your files. `-1` and `-2` are the paired-end reads from the same sample. A matched normal is a separate sample with its own two files. When you supply paths directly, the filenames do not need to match the sample ID.
 
-**Microbial discovery from tumour RNA alone.** No matched normal is available in this example, so the results have not been filtered against normal tissue from this patient.
-
-```bash
-mimicneoai microbial -s T1 -1 T1_R1.fastq.gz -2 T1_R2.fastq.gz -o results -t 16
-```
-
 **Cryptic discovery from matched RNA-seq samples.** The workflow compares expression in tumour `T1` and normal `N1`.
 
 ```bash
@@ -76,6 +70,12 @@ mimicneoai cryptic \
   -s T1 -1 T1_R1.fastq.gz -2 T1_R2.fastq.gz \
   --normal N1 --normal-r1 N1_R1.fastq.gz --normal-r2 N1_R2.fastq.gz \
   -o results -t 16
+```
+
+**Microbial discovery from tumour RNA alone.** No matched normal is available in this example, so the results have not been filtered against normal tissue from this patient.
+
+```bash
+mimicneoai microbial -s T1 -1 T1_R1.fastq.gz -2 T1_R2.fastq.gz -o results -t 16
 ```
 
 **Mutation-derived discovery from matched exomes.** Supply the BED file for the regions targeted by the capture assay.
@@ -87,7 +87,7 @@ mimicneoai mutation-derived \
   --bed targets.bed -o results -t 16
 ```
 
-For these examples, look under [`results/Microbial/T1/`](docs/microbial.md#outputs), [`results/Cryptic/T1/`](docs/cryptic.md#outputs) or [`results/Mutation-derived/T1/`](docs/mutation-derived.md#outputs). The linked guides identify the candidate tables and prediction files. To see the options for any workflow, append `--help` to the command name, for example `mimicneoai cryptic --help`.
+For these examples, look under [`results/Cryptic/T1/`](docs/cryptic.md#outputs), [`results/Microbial/T1/`](docs/microbial.md#outputs) or [`results/Mutation-derived/T1/`](docs/mutation-derived.md#outputs). The linked guides identify the candidate tables and prediction files. To see the options for any workflow, append `--help` to the command name, for example `mimicneoai cryptic --help`.
 
 If you already group reads in [directories named after sample IDs](docs/cli.md#one-sample-or-pair), use `-i reads` instead of individual FASTQ paths. For several patients, create a [sample sheet](docs/cli.md#multiple-samples). The following example runs up to three tumour–normal pairs at once, with 16 threads per job:
 
@@ -118,8 +118,8 @@ Add `--immunogenicity` to score eligible pairs after binding prediction. Scoring
 
 | Source | Additional evidence needed before you run `tiering` |
 |---|---|
-| [Microbial](docs/microbial.md#paired-filtering-and-candidate-selection) | Paired analysis with `candidate_selection.mode: ranked_cap` writes `microbial_ranked_source.tsv` and `microbial_peptide_selection_evidence.tsv` in step 06b. Supply these with `--ranked` and `--selection`, plus the PathSeq scores file with `--pathseq`. |
 | [Cryptic](docs/cryptic.md#external-normal-tissue-checks) | Step 08c writes `cryptic_final_peptide_parent_sidecar.tsv`, which links peptides to their source transcripts and expression measurements. This step is off by default. Supply the table with `--sidecar`. |
+| [Microbial](docs/microbial.md#paired-filtering-and-candidate-selection) | Paired analysis with `candidate_selection.mode: ranked_cap` writes `microbial_ranked_source.tsv` and `microbial_peptide_selection_evidence.tsv` in step 06b. Supply these with `--ranked` and `--selection`, plus the PathSeq scores file with `--pathseq`. |
 | [Mutation-derived](docs/mutation-derived.md#outputs) | Use `--candidate-peptides` for `02_epitope_tasks/prediction_peptides.tsv` and `--expression` for the tumour RSEM `genes.results` file. If you have tumour RNA-seq reads but no expression table, see [RNA expression quantification](#rna-expression-quantification). |
 
 For example, after a cryptic run with external normal tissue checks and immunogenicity prediction enabled, run the following from the tumour's result directory:
@@ -187,7 +187,7 @@ MimicNeoAI/
     ├── cli/              # Command dispatch
     ├── config/           # YAML templates and priority thresholds
     ├── core/             # Execution, logging and parallel processing
-    ├── pipelines/        # Microbial, cryptic and mutation-derived workflows
+    ├── pipelines/        # Cryptic, microbial and mutation-derived workflows
     ├── preprocessing/    # Read preprocessing
     ├── hla/              # HLA typing
     ├── binding/          # HLA-binding prediction

@@ -39,7 +39,7 @@ When `-p` is omitted, MimicNeoAI attempts to load the packaged `mimicneoai/confi
 The shared file contains two main groups:
 
 - `path.common`: executables, containers, binding predictors, and optional immunogenicity runtime settings;
-- `database`: references and policy resources for HLA typing, microbial, mutation-derived, and cryptic workflows.
+- `database`: references and policy resources for HLA typing, cryptic, microbial and mutation-derived workflows.
 
 Keep deployment paths in `paths.yaml` and analysis choices in the workflow configuration. Do not copy host-specific `/workspace`, home-directory, or temporary paths into the public template.
 
@@ -55,4 +55,4 @@ Before a production run, verify:
 6. the output and temporary filesystems have enough space for the selected concurrency;
 7. the resolved `paths.yaml` and Git commit are archived with the run.
 
-Pipeline-specific requirements are documented in the [microbial](microbial.md), [cryptic](cryptic.md), and [mutation-derived](mutation-derived.md) guides.
+Pipeline-specific requirements are documented in the [cryptic](cryptic.md), [microbial](microbial.md), and [mutation-derived](mutation-derived.md) guides.

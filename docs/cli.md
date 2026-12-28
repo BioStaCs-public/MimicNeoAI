@@ -4,8 +4,8 @@ Choose a workflow for your sequencing data, then decide how to supply the files.
 
 | Command | Input | Why supply a matched normal? |
 |---|---|---|
-| [`microbial`](microbial.md) | RNA-seq or whole-genome sequencing | Optional. With a normal sample, the workflow excludes peptides found in both samples. |
 | [`cryptic`](cryptic.md) | RNA-seq | Required to compare transcript expression |
+| [`microbial`](microbial.md) | RNA-seq or whole-genome sequencing | Optional. With a normal sample, the workflow excludes peptides found in both samples. |
 | [`mutation-derived`](mutation-derived.md) | Whole-exome sequencing and a capture BED file | Required to identify somatic variants |
 
 Before running a command, configure the [tools and reference files](database-and-paths.md) for your workflow. In the examples below, `T1` and `N1` are the tumour and normal samples from one patient.
@@ -89,7 +89,7 @@ Explicit CLI options override the corresponding YAML fields. When you supply new
 ### Resources and results
 
 - `-j 2` runs up to two samples or pairs at once. With `-t 16`, each job can request 16 threads for a threaded step. This is not a 16-thread limit for the entire run. Binding and immunogenicity prediction have separate worker settings.
-- `-o results` places outputs under `results/Microbial/`, `results/Cryptic/` or `results/Mutation-derived/`. Use `--workdir` to redirect logs and `--tmp-dir` to choose a temporary directory. Avoid spaces and shell metacharacters in these paths and in BED paths.
+- `-o results` places outputs under `results/Cryptic/`, `results/Microbial/` or `results/Mutation-derived/`. Use `--workdir` to redirect logs and `--tmp-dir` to choose a temporary directory. Avoid spaces and shell metacharacters in these paths and in BED paths.
 - The log directory contains the workflow settings used for the run and the resolved tool paths. Use a new output directory when changing analytical settings to avoid reusing earlier results.
 
 ## Prediction options
@@ -114,4 +114,4 @@ This example uses four binding workers per sample and scores immunogenicity on t
 
 The binding options require the native MimicNeoAI backend. To set the device, model directory or batch size, enable immunogenicity prediction in the YAML or on the command line.
 
-For workflow-specific options, see [microbial](microbial.md#discovery-options), [cryptic](cryptic.md#discovery-options) or [mutation-derived](mutation-derived.md#discovery-options).
+For workflow-specific options, see [cryptic](cryptic.md#discovery-options), [microbial](microbial.md#discovery-options) or [mutation-derived](mutation-derived.md#discovery-options).
