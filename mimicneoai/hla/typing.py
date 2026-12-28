@@ -2,17 +2,9 @@
 import os
 import shlex
 import shutil
+import subprocess
+from pathlib import Path
 
-def is_directory_empty(dir_path):
-    """Check if a directory is empty.
-    
-    Args:
-        dir_path (str): Path to directory to check
-        
-    Returns:
-        bool: True if directory is empty, False otherwise
-    """
-    return not os.listdir(dir_path)
 
 def resolve_hlahd_script(configured_path, freq_data_dir):
     candidates = []
@@ -43,101 +35,129 @@ def resolve_hlahd_script(configured_path, freq_data_dir):
         f"Checked: {', '.join(checked)}"
     )
 
-def hlahd(run_sample_id, sample, configure, paths, tool):
-    """
-    Perform HLA typing analysis using HLaHD pipeline
-    
-    Args:
-        sample (str): Sample identifier
-        configure (dict): Configuration dictionary with path/parameter settings
-        paths (dict): Dictionary containing tool/file paths
-        tool (object): Helper object with execution and logging methods
-    """
-    # Input directory containing raw files
-    input_path = configure['path']['input_dir'] + "/"
-    # Output directory for analysis results
-    output_path = configure['path']['output_dir'] + "/"
-    # Processing parameters
-    thread = configure['args']['thread']
-    #time_out = configure['others']['time_out']
-    
-    # Reference data paths
-    hla_config = paths['database']['common']['HLA']
-    freq_data_dir = hla_config['FREQ_DATA_DIR']
-    HLA_gene = hla_config['HLA_GENE']
-    dictionary = hla_config['DICTIONARY']
-    hla_gen = hla_config['BOWTIE2_INDEX']
-    hlahd_bin = resolve_hlahd_script(hla_config.get('HLAHD_SCRIPT'), freq_data_dir)
-    hlahd_bin_dir = os.path.dirname(hlahd_bin)
-    
-    # Output directory configuration
-    
-    step_name_hla = configure['step_name']['hla']
-    output_hla = output_path + f'/{sample}/{step_name_hla}/'
-    fastq_dir = f"{output_hla}/{sample}/fastq/"
-    
-    # Determine input files based on QC status
-    QC = configure['others']['QC']
-    if QC:  
-        in1 = f'{output_path}/{sample}/00.QC/{sample}/{sample}.QC.R1.fq.gz'
-        in2 = f'{output_path}/{sample}/00.QC/{sample}/{sample}.QC.R2.fq.gz'
-    else:    
-        in1 = f'{input_path}/{sample}/{sample}.R1.fq.gz'
-        in2 = f'{input_path}/{sample}/{sample}.R2.fq.gz'
 
-    # Pipeline command definitions
-    # Create output directory
-    cmd_0 = f"mkdir -p {fastq_dir}"
-    # Bowtie2 alignment command
-    cmd_1 = f"bowtie2 -p {thread} -x {hla_gen} -1 {in1} -2 {in2} -S {fastq_dir}/{sample}.hlamap.sam"
-    # SAMtools view command for mapped reads
-    cmd_2 = f"samtools view -@ {thread} -h -F 4 {fastq_dir}/{sample}.hlamap.sam > {fastq_dir}/{sample}.mapped.sam"
-    # Convert SAM to FASTQ
-    cmd_3 = f"samtools fastq -@ {thread} -1 {fastq_dir}/{sample}.hlatmp.1.fastq -2 {fastq_dir}/{sample}.hlatmp.2.fastq -0 /dev/null -s /dev/null -n {fastq_dir}/{sample}.mapped.sam"
-    
-    # FASTQ processing commands
-    awk_cmd_1 = "'{if(NR%4 == 1){O=$0;gsub(\"/1\",\" 1\",O);print O}else{print $0}}'"
-    awk_cmd_2 = "'{if(NR%4 == 1){O=$0;gsub(\"/2\",\" 2\",O);print O}else{print $0}}'"
-    cmd_4 = f"cat {fastq_dir}/{sample}.hlatmp.1.fastq |awk {awk_cmd_1} > {fastq_dir}/{sample}.hla.1.fastq"
-    cmd_5 = f"cat {fastq_dir}/{sample}.hlatmp.2.fastq |awk {awk_cmd_2} > {fastq_dir}/{sample}.hla.2.fastq"
-    
-    # HLaHD main analysis command
-    cmd_6 = (
-        f'PATH={shlex.quote(hlahd_bin_dir)}:$PATH {shlex.quote(hlahd_bin)} '
-        f'-t {thread} -f {freq_data_dir} '
-        f'{fastq_dir}/{sample}.hla.1.fastq {fastq_dir}/{sample}.hla.2.fastq '
-        f'{HLA_gene} {dictionary} {sample} {output_hla}'
+def result_path(output_hla, sample):
+    return Path(output_hla) / sample / "result" / f"{sample}_final.result.txt"
+
+
+def import_hla_results(pattern, samples, output_dir, step, tool):
+    """Check the whole batch before copying any supplied HLA-HD results."""
+    from mimicneoai.pipelines.mutation.scripts.mutation_epitope_prediction.hla_parser import (
+        parse_hlahd_result,
     )
-    
-    # Cleanup commands
-    cmd_7 = f'rm {fastq_dir}/*'
-    cmd_8 = f"rm {output_hla}/{sample}/mapfile/*"
-    cmd_9 = f"rm {output_hla}/{sample}/intron/*"
-    cmd_10 = f"rm {output_hla}/{sample}/exon/*"
 
-    # Execute pipeline steps conditionally
-    final_result = f"{output_hla}/{sample}/result/{sample}_final.result.txt"
-    if not os.path.exists(final_result):
-        tool.judge_then_exec(run_sample_id, cmd_0, fastq_dir, display_name="Prepare HLA typing FASTQ directory")
-        tool.judge_then_exec(run_sample_id, cmd_1, f"{fastq_dir}/{sample}.hla.1.fastq", display_name="HLA read alignment")
-        tool.judge_then_exec(run_sample_id, cmd_2, f"{fastq_dir}/{sample}.mapped.sam", display_name="Extract mapped HLA reads")
-        tool.judge_then_exec(run_sample_id, cmd_3, f"{fastq_dir}/{sample}.hlatmp.1.fastq", display_name="Convert HLA reads to FASTQ")
-        tool.judge_then_exec(run_sample_id, cmd_4, f"{fastq_dir}/{sample}.hla.1.fastq", display_name="Format HLA read 1 FASTQ")
-        tool.judge_then_exec(run_sample_id, cmd_5, f"{fastq_dir}/{sample}.hla.2.fastq", display_name="Format HLA read 2 FASTQ")
-        tool.judge_then_exec(run_sample_id, cmd_6, final_result, display_name="HLA-HD typing")
+    if len(samples) > 1 and "{sample}" not in pattern:
+        raise ValueError("For multiple samples, hla_file must contain {sample}")
+
+    files = {}
+    seen = set()
+    for sample in samples:
+        if not sample or sample in {".", ".."} or Path(sample).name != sample:
+            raise ValueError(f"Invalid HLA sample ID: {sample!r}")
+        source = Path(pattern.replace("{sample}", sample))
+        if not source.is_file():
+            raise FileNotFoundError(f"[{sample}] HLA-HD result not found: {source}")
+        stat = source.stat()
+        identity = (stat.st_dev, stat.st_ino)
+        if sample in files or identity in seen:
+            raise ValueError(f"[{sample}] Duplicate sample or reused HLA file: {source}")
+        seen.add(identity)
+        alleles = parse_hlahd_result(source)
+        if not (alleles.mhc_i or alleles.mhc_ii):
+            raise ValueError(f"[{sample}] No usable HLA alleles in {source}")
+
+        target = result_path(Path(output_dir) / sample / step, sample)
+        exists = target.exists()
+        if exists and target.read_bytes() != source.read_bytes():
+            raise FileExistsError(f"[{sample}] Existing HLA result differs from {source}: {target}")
+        files[sample] = source, target, exists
+
+    for sample, (source, target, exists) in files.items():
+        if not exists:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with source.open("rb") as src, target.open("xb") as dst:
+                shutil.copyfileobj(src, dst)
+        tool.write_log(f"[{sample}] Using supplied HLA-HD result: {source}", "info")
+
+
+def hlahd(run_sample_id, sample, configure, paths, tool):
+    """Run HLA-HD from the microbial or mutation-derived workflow."""
+    output = Path(configure["path"]["output_dir"]) / sample
+    if configure["others"]["QC"]:
+        reads = output / "00.QC" / sample
+        prefix = reads / f"{sample}.QC"
     else:
-        tool.write_log(f"[{sample}] HLA-HD final result already exists, skip: {final_result}", "warn")
+        prefix = Path(configure["path"]["input_dir"]) / sample / sample
 
-    # Conditional cleanup of intermediate files
-    mapfile_dir = f"{output_hla}/{sample}/mapfile/"
-    intron_dir = f"{output_hla}/{sample}/intron/"
-    exon_dir = f"{output_hla}/{sample}/exon/"
-    
-    if os.path.exists(f'{fastq_dir}/{sample}.hlamap.sam'):
-        tool.exec_cmd(cmd_7, run_sample_id, display_name="Clean HLA typing FASTQ intermediates")
-    if os.path.exists(mapfile_dir) and not is_directory_empty(mapfile_dir):
-        tool.exec_cmd(cmd_8, run_sample_id, display_name="Clean HLA typing mapfile intermediates")
-    if os.path.exists(intron_dir) and not is_directory_empty(intron_dir):
-        tool.exec_cmd(cmd_9, run_sample_id, display_name="Clean HLA typing intron intermediates")
-    if os.path.exists(exon_dir) and not is_directory_empty(exon_dir):
-        tool.exec_cmd(cmd_10, run_sample_id, display_name="Clean HLA typing exon intermediates")
+    return run_hlahd(
+        sample, f"{prefix}.R1.fq.gz", f"{prefix}.R2.fq.gz",
+        output / configure["step_name"]["hla"], configure["args"]["thread"],
+        paths["database"]["common"]["HLA"], tool=tool, run_sample_id=run_sample_id,
+    )
+
+
+def run_hlahd(sample, r1, r2, output_hla, thread, hla_config, *, tool=None, run_sample_id=None):
+    """Use the same HLA-HD commands for all sources, keeping their own FASTQ layouts."""
+    output_hla = Path(output_hla)
+    sample_dir = output_hla / sample
+    result = result_path(output_hla, sample)
+    if result.is_file() and result.stat().st_size:
+        message = f"[{sample}] Reuse HLA-HD result: {result}"
+        if tool is None:
+            print(message, flush=True)
+        else:
+            tool.write_log(message, "info")
+        return result
+
+    freq_data = hla_config["FREQ_DATA_DIR"]
+    script = resolve_hlahd_script(hla_config.get("HLAHD_SCRIPT"), freq_data)
+    reads = sample_dir / "fastq"
+    reads.mkdir(parents=True, exist_ok=True)
+    sam = reads / f"{sample}.hlamap.sam"
+    mapped = reads / f"{sample}.mapped.sam"
+    temp = [reads / f"{sample}.hlatmp.{i}.fastq" for i in (1, 2)]
+    fastq = [reads / f"{sample}.hla.{i}.fastq" for i in (1, 2)]
+
+    def execute(command, label):
+        if tool is not None:
+            tool.exec_cmd(command, run_sample_id, display_name=label)
+        else:
+            print("[CMD]", command, flush=True)
+            subprocess.run(command, shell=True, check=True)
+
+    def command(*args):
+        return shlex.join(map(str, args))
+
+    prepare_reads = not all(path.is_file() and path.stat().st_size for path in fastq)
+    if prepare_reads:
+        execute(command("bowtie2", "-p", thread, "-x", hla_config["BOWTIE2_INDEX"],
+                        "-1", r1, "-2", r2, "-S", sam), "HLA read alignment")
+        execute(command("samtools", "view", "-@", thread, "-h", "-F", 4, sam)
+                + " > " + shlex.quote(str(mapped)), "Extract mapped HLA reads")
+        execute(command("samtools", "fastq", "-@", thread, "-1", temp[0], "-2", temp[1],
+                        "-0", "/dev/null", "-s", "/dev/null", "-n", mapped),
+                "Convert HLA reads to FASTQ")
+        for i, (src, dest) in enumerate(zip(temp, fastq), 1):
+            awk = f'NR%4 == 1 {{gsub("/{i}", " {i}")}} {{print}}'
+            execute(command("awk", awk, src) + " > " + shlex.quote(str(dest)),
+                    f"Format HLA read {i} FASTQ")
+
+    # HLA-HD calls its companion scripts by name.
+    bin_dir = shlex.quote(os.path.dirname(script))
+    cmd = command(script, "-t", thread, "-f", freq_data, *fastq, hla_config["HLA_GENE"],
+                  hla_config["DICTIONARY"], sample, f"{output_hla}/")
+    folders = [sample_dir / name for name in ("mapfile", "intron", "exon")]
+    existing = {p for folder in folders for p in folder.glob("*")}
+    execute(f"PATH={bin_dir}:$PATH {cmd}", "HLA-HD typing")
+    if not result.is_file() or not result.stat().st_size:
+        raise RuntimeError(f"HLA-HD did not produce a non-empty result: {result}")
+
+    if prepare_reads:
+        for path in [sam, mapped, *temp, *fastq]:
+            path.unlink(missing_ok=True)
+    for folder in folders:
+        if not folder.is_symlink():
+            for path in folder.glob("*"):
+                if path not in existing and path.is_file():
+                    path.unlink()
+    return result

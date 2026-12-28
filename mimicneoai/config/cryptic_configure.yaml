@@ -10,6 +10,7 @@
 #     └── Sample_003.R2.fq.gz
 # Configuration Paths
 path:
+  # hla_file: "typing/{sample}_final.result.txt"  # Optional HLA-HD results, relative to this YAML
   tmp_dir: "/path/to/project/tmp/"          # Directory for temporary files
   input_dir: "/path/to/raw_data/"           # Input data directory containing samples
   output_dir: "/path/to/analysis_results/" # Output directory for final results

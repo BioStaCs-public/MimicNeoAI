@@ -98,6 +98,17 @@ mimicneoai mimicry \
 
 Adjust reference paths, sample pairing and resource limits for each run.
 
+### Reuse existing HLA typing
+
+The microbial, cryptic and mutation-derived workflows accept the same HLA-HD final result file. For a single sample or tumour–normal pair, pass the file directly. For multiple samples, use `{sample}` in the path. For example, the pair `T1,N1` uses `typing/T1_final.result.txt`.
+
+```bash
+mimicneoai microbial -c microbial.run.yaml --hla-file typing/T1_final.result.txt
+mimicneoai cryptic -c cryptic.run.yaml --hla-file 'typing/{sample}_final.result.txt'
+```
+
+Alternatively, set `path.hla_file` in the workflow YAML, relative to that file. The command-line option takes precedence and resolves relative paths from the current directory. Each workflow checks the supplied files, copies them into its usual output layout and skips HLA-HD. An existing result with different contents stops the run. Without either option, the original typing switch applies.
+
 ## Binding and Immunogenicity
 
 The default `fast` preset screens peptide–HLA pairs with NetMHCpanEL 4.2 (HLA-I) or NetMHCIIpanEL 4.3 (HLA-II). Pairs with an eluted-ligand percentile rank below 10 proceed to multi-algorithm prediction. The `full` preset omits the initial screen. See the [binding prediction guide](docs/binding.md) for the predictors and output fields.

@@ -3,6 +3,14 @@
 from pathlib import Path
 
 
+def load_configure(path):
+    """Read the pipeline configuration before choosing its log directory."""
+    import yaml
+
+    with open(path, encoding="utf-8") as file:
+        return yaml.safe_load(file) or {}
+
+
 def template_path(value: str) -> str:
     """Resolve missing v0.1.0 template paths without redirecting user files."""
     path = Path(value)

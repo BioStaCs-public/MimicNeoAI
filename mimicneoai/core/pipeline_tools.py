@@ -9,6 +9,8 @@ from datetime import datetime, timedelta
 from typing import Any, Optional, Dict, List, Union
 from pathlib import Path
 
+from mimicneoai.config import load_configure
+
 
 def raise_for_failed_samples(async_results) -> None:
     """Raise after all submitted sample jobs have finished if any job failed."""
@@ -194,6 +196,12 @@ class tools:
 
         # Default environment inherited from current process (can be extended/overridden)
         self.default_env: Dict[str, str] = os.environ.copy()
+
+    def close(self) -> None:
+        """Release log files after all workers have finished."""
+        for handler in self.logger.handlers[:]:
+            self.logger.removeHandler(handler)
+            handler.close()
 
     # ---------------------------
     # Environment helpers
@@ -596,8 +604,7 @@ class tools:
         else:
             cfg_path = args_configure
 
-        with open(cfg_path, "r") as file:
-            configure = yaml.safe_load(file)
+        configure = load_configure(cfg_path)
 
         self.cp_configure(configure)
         return configure

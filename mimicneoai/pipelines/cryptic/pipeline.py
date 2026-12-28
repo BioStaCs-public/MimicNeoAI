@@ -28,22 +28,18 @@ import os
 import json
 import hashlib
 from pathlib import Path
-import yaml
-import argparse
 import traceback
 import shlex
 import sys
 from typing import Dict, Any, List, Tuple
-from multiprocessing import Manager
-import multiprocessing.pool
 from importlib.resources import files
 from mimicneoai.binding import configured_predictor_cli_args
 from mimicneoai.immunogenicity.runner import (
     resolve_immunogenicity_model_root,
     resolve_immunogenicity_python_bin,
 )
-from mimicneoai.config import template_path
-from mimicneoai.core.pipeline_tools import raise_for_failed_samples, tools
+from mimicneoai.core.pipeline_tools import tools
+from mimicneoai.core.runtime import run_pipeline
 
 
 def _sha256_file(path: str) -> str:
@@ -329,13 +325,6 @@ def _run_one_sample(
         # Backward compatibility: prefer REF_GENOME if provided, else REF_FA
         REF_GENOME = paths["database"]["cryptic"]["REF"].get("REF_GENOME", REF_FA)
 
-        # HLAHD resources (common)
-        HLA_FREQ_DIR = paths["database"]["common"]["HLA"]["FREQ_DATA_DIR"]
-        HLA_GENE = paths["database"]["common"]["HLA"]["HLA_GENE"]
-        HLA_DICT = paths["database"]["common"]["HLA"]["DICTIONARY"]
-        HLA_BOWTIE2_INDEX = paths["database"]["common"]["HLA"]["BOWTIE2_INDEX"]
-        HLAHD_SCRIPT = paths["database"]["common"]["HLA"].get("HLAHD_SCRIPT", "")
-
         # Output layout
         OPT = os.path.join(out_root, tumor_sample)
         DIR00 = os.path.join(OPT, STEP_NAME["QC"])
@@ -543,6 +532,8 @@ def _run_one_sample(
 
         # ---------- 05 HLA typing (hlahd) ----------
         if do_hla:
+            hla = paths["database"]["common"]["HLA"]
+            HLAHD_SCRIPT = hla.get("HLAHD_SCRIPT", "")
             _run_cmd(tool, sample, [
                 sys.executable, _script_path("05-hla_typing.py"),
                 "-s", tumor_sample,
@@ -551,10 +542,10 @@ def _run_one_sample(
                 "--output-dir", OPT,
                 "--step-name-hla", os.path.basename(DIR05),
                 "-t", str(n_hla),
-                "--freq-data-dir", HLA_FREQ_DIR,
-                "--HLA-gene", HLA_GENE,
-                "--dictionary", HLA_DICT,
-                "--hla-gen", HLA_BOWTIE2_INDEX,
+                "--freq-data-dir", hla["FREQ_DATA_DIR"],
+                "--HLA-gene", hla["HLA_GENE"],
+                "--dictionary", hla["DICTIONARY"],
+                "--hla-gen", hla["BOWTIE2_INDEX"],
                 *(["--hlahd-bin", HLAHD_SCRIPT] if HLAHD_SCRIPT else []),
             ], display_name="HLA-HD typing")
 
@@ -957,130 +948,16 @@ def _run_one_sample(
         raise
 
 
-# -------- Non-daemon Pool (optional: needed only if you spawn pools inside workers) --------
-class _NoDaemonProcess(multiprocessing.Process):
-    """A Process whose daemon attribute is always False (allows child processes)."""
-    # For Python < 3.8
-    def _get_daemon(self):
-        return False
-    def _set_daemon(self, value):
-        pass
-    daemon = property(_get_daemon, _set_daemon)
+def _jobs(configure):
+    for sample in configure["samples"]:
+        yield str(sample), _run_one_sample, str(sample)
 
 
-if hasattr(multiprocessing, "get_start_method"):
-    # Python ≥ 3.8: override Process constructor on Pool to use _NoDaemonProcess
-    class NoDaemonPool(multiprocessing.pool.Pool):
-        @staticmethod
-        def Process(_, *args, **kwargs):
-            return _NoDaemonProcess(*args, **kwargs)
-else:
-    # Python < 3.8 fallback
-    class NoDaemonPool(multiprocessing.pool.Pool):
-        Process = _NoDaemonProcess
-
-
-# ---------------------- Multiprocess runner ----------------------
-def _run_pool(samples: List[str], pool_size: int, configure, paths, tool: tools) -> None:
-    """
-    Submit one asynchronous task per sample and wait for completion.
-    Errors inside workers are reported via tool.print_pool_error.
-    """
-    async_results = []
-    with NoDaemonPool(processes=pool_size) as pool:
-        for s in samples:
-            async_results.append(
-                (
-                    s,
-                    pool.apply_async(
-                        _run_one_sample,
-                        (s, configure, paths, tool),
-                        error_callback=tool.print_pool_error,
-                    ),
-                )
-            )
-        pool.close()
-        pool.join()
-    raise_for_failed_samples(async_results)
-
-
-def _peek_output_dir(cfg_path: str) -> str | None:
-    """
-    Quickly peek 'configure' YAML to obtain path.output_dir for choosing a working directory.
-    Return None on any failure; do not raise.
-    """
-    try:
-        with open(cfg_path, "r", encoding="utf-8") as f:
-            data = yaml.safe_load(f) or {}
-        out_dir = (data.get("path") or {}).get("output_dir")
-        if not out_dir:
-            return None
-        return str(Path(out_dir).expanduser())
-    except Exception:
-        return None
-
-
-# ---------------------- CLI entry ----------------------
 def main(argv: List[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="MimicNeoAI (Cryptic pipeline)")
-    parser.add_argument("-c", "--configure", type=template_path, required=True, help="Path to configuration YAML")
-    parser.add_argument("-p", "--paths", type=template_path, dest="paths", required=False, help="Path to paths YAML")
-    parser.add_argument("--workdir", default=None, help="Working directory (default: config.path.output_dir or CWD)")
-    args = parser.parse_args(argv)
-
-    # 1) Decide working/log root: --workdir > configure.path.output_dir > CWD
-    cfg_output_dir = _peek_output_dir(args.configure)
-    base_out = Path(cfg_output_dir)
-    cfg_output_dir = str(base_out / "Cryptic")
-    workdir = args.workdir or cfg_output_dir or os.getcwd()
-    workdir = str(Path(workdir).resolve())
-
-    # Manager + tool/logger (log root = workdir)
-    mgr = Manager()
-    lock = mgr.Lock()
-    tool_obj = tools(workdir, FLAG, lock)
-
-    tool_obj.write_log(f"work_path: {tool_obj.sys_path}", "info")
-    tool_obj.write_log(f"start_log: {tool_obj.start_log}", "info")
-    tool_obj.write_log(f"cmd_log: {tool_obj.cmd_log_dir}", "info")
-    if args.workdir is None and cfg_output_dir:
-        tool_obj.write_log(f"workdir inferred from configure.path.output_dir: {cfg_output_dir}", "info")
-
-    # Load YAMLs
-    configure = tool_obj.get_configure(args.configure)
-    paths = tool_obj.get_paths(args.paths)
-    tool_obj.write_log(f"configures: {configure}", "info")
-    tool_obj.write_log(f"paths: {paths}", "info")
-
-    # Samples & pool
-    samples = [str(s) for s in configure["samples"]]
-    pool_size = int(configure.get("args", {}).get("pool_size", 1))
-
-    # Inject step names (non-destructive)
-    configure = dict(configure)
-    configure.setdefault("step_name", {}).update(STEP_NAME)
-    base_out = Path(configure["path"]["output_dir"])
-    configure["path"]["output_dir"] = str(base_out / "Cryptic")
-
-    # Share variables across processes
-    tool_obj.sharing_variable(mgr, samples)
-
-    # Run
-    exit_code = 0
-    try:
-        _run_pool(samples, pool_size, configure, paths, tool_obj)
-    except Exception:
-        exit_code = 1
-        tool_obj.write_log(
-            f"Pipeline completed with failed sample(s):\n{traceback.format_exc()}",
-            "error",
-        )
-    finally:
-        tool_obj.summary()
-
-    if tool_obj.has_failures():
-        exit_code = 1
-    return exit_code
+    return run_pipeline(
+        argv, directory="Cryptic", flag=FLAG, steps=STEP_NAME, build_jobs=_jobs,
+        require_tmp=False,
+    )
 
 
 if __name__ == "__main__":

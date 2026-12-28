@@ -10,12 +10,9 @@ Launcher for the mutation-derived (neoantigen) pipeline:
 
 from __future__ import annotations
 
-import argparse
-import os
 import shlex
 import sys
 import traceback
-from multiprocessing import Manager
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -26,14 +23,13 @@ from mimicneoai.immunogenicity.runner import (
     resolve_immunogenicity_model_root,
     resolve_immunogenicity_python_bin,
 )
-from mimicneoai.config import template_path
-from mimicneoai.core.pipeline_tools import raise_for_failed_samples, tools
+from mimicneoai.core.pipeline_tools import tools
+from mimicneoai.core.runtime import _prepare_runtime_directories, run_pipeline
 from mimicneoai.pipelines.mutation.scripts.annotation import annotation_vcf
 from mimicneoai.pipelines.mutation.scripts.hla_binding_pred import Pvacseq
 from mimicneoai.pipelines.mutation.scripts.variants_calling import (
     variants_calling_start,
 )
-from mimicneoai.core.parallel import NoDaemonPool
 
 
 MIMICNEOAI_BINDING_SCRIPT = (
@@ -318,135 +314,16 @@ def _start_one_sample(
         raise
 
 
-def _run_pipeline(
-    samples: List[str],
-    pool_size: int,
-    configure: Dict[str, Any],
-    paths: Dict[str, Any],
-    tool: tools,
-) -> None:
-    """Execute the pipeline across samples using a non-daemon process pool."""
-    async_results = []
-    with NoDaemonPool(processes=pool_size) as pool:
-        for sample in samples:
-            async_results.append(
-                (
-                    sample,
-                    pool.apply_async(
-                        _start_one_sample,
-                        (sample, configure, paths, tool),
-                        error_callback=tool.print_pool_error,
-                    ),
-                )
-            )
-        pool.close()
-        pool.join()
-    raise_for_failed_samples(async_results)
-
-
-def _peek_output_dir(cfg_path: str) -> Optional[str]:
-    """Return configure.path.output_dir from YAML without fully parsing user config."""
-    try:
-        import yaml
-    except Exception:
-        return None
-    try:
-        with open(cfg_path, "r") as f:
-            data = yaml.safe_load(f) or {}
-        return (data.get("path", {}) or {}).get("output_dir", None)
-    except Exception:
-        return None
-
-
-def _prepare_runtime_directories(configure: Dict[str, Any]) -> None:
-    """Create and validate writable runtime directories from the user config."""
-
-    tmp_value = str(configure.get("path", {}).get("tmp_dir", "")).strip()
-    if not tmp_value:
-        raise ValueError("configure.path.tmp_dir must be set")
-
-    tmp_dir = Path(tmp_value).expanduser().resolve()
-    tmp_dir.mkdir(parents=True, exist_ok=True)
-    if not tmp_dir.is_dir():
-        raise NotADirectoryError(f"Configured tmp_dir is not a directory: {tmp_dir}")
-    if not os.access(tmp_dir, os.R_OK | os.W_OK | os.X_OK):
-        raise PermissionError(f"Configured tmp_dir is not readable and writable: {tmp_dir}")
-    configure["path"]["tmp_dir"] = str(tmp_dir)
+def _jobs(configure):
+    for sample in configure["samples"]:
+        yield str(sample), _start_one_sample, str(sample)
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    """CLI entry point for the mutation-derived (neoantigen) pipeline."""
-    parser = argparse.ArgumentParser(description="MimicNeoAI (Mutation-derived pipeline)")
-    parser.add_argument(
-        "-c", "--configure", type=template_path, required=True, help="Path to configuration YAML"
+    return run_pipeline(
+        argv, directory="Mutation-derived", flag=FLAG, steps=STEP_NAME, build_jobs=_jobs,
     )
-    parser.add_argument(
-        "-p", "--paths", type=template_path, dest="paths", required=False, help="Path to paths YAML"
-    )
-    parser.add_argument(
-        "--workdir",
-        default=None,
-        help="Working directory root (default: config.path.output_dir or current directory)",
-    )
-    args = parser.parse_args(argv)
-
-    # 1) Determine working directory precedence: --workdir > configure.path.output_dir > CWD
-    cfg_output_dir = _peek_output_dir(args.configure)
-    base_out = Path(cfg_output_dir)
-    cfg_output_dir = str(base_out / "Mutation-derived")
-
-    workdir = args.workdir or cfg_output_dir or os.getcwd()
-    workdir = str(Path(workdir).resolve())
-
-    # Initialize shared manager and logger/tool (log root = workdir)
-    mgr = Manager()
-    log_lock = mgr.Lock()
-    tool_obj = tools(workdir, FLAG, log_lock)
-
-    tool_obj.write_log(f"work_path: {tool_obj.sys_path}", "info")
-    tool_obj.write_log(f"start_log: {tool_obj.start_log}", "info")
-    tool_obj.write_log(f"cmd_log: {tool_obj.cmd_log_dir}", "info")
-    if args.workdir is None and cfg_output_dir:
-        tool_obj.write_log(
-            f"workdir inferred from configure.path.output_dir: {cfg_output_dir}", "info"
-        )
-
-    # Load runtime configurations
-    configure = tool_obj.get_configure(args.configure)
-    paths = tool_obj.get_paths(args.paths)
-    _prepare_runtime_directories(configure)
-    tool_obj.write_log(f"configures: {configure}", "info")
-    tool_obj.write_log(f"paths: {paths}", "info")
-
-    # Sample list and step-name mapping
-    samples = [str(s) for s in configure["samples"]]
-    configure = dict(configure)  # shallow copy to avoid mutating the original
-    configure.setdefault("step_name", {}).update(STEP_NAME)
-    base_out = Path(configure["path"]["output_dir"])
-    configure["path"]["output_dir"] = str(base_out / "Mutation-derived")
-
-    # Share variables across processes
-    tool_obj.sharing_variable(mgr, samples)
-
-    pool_size = int(configure["args"]["pool_size"])
-    exit_code = 0
-    try:
-        _run_pipeline(samples, pool_size, configure, paths, tool_obj)
-    except Exception:
-        exit_code = 1
-        tool_obj.write_log(
-            f"Pipeline completed with failed sample(s):\n{traceback.format_exc()}",
-            "error",
-        )
-    finally:
-        tool_obj.summary()
-
-    if tool_obj.has_failures():
-        exit_code = 1
-    return exit_code
 
 
 if __name__ == "__main__":
-    # Optional Windows support:
-    # from multiprocessing import freeze_support; freeze_support()
     raise SystemExit(main())

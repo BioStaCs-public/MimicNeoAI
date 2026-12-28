@@ -31,15 +31,15 @@ def _run_download_database(rest: List[str]) -> int:
 
 def _run_cryptic(rest: List[str]) -> int:
     from mimicneoai.pipelines.cryptic.pipeline import main as cryptic_main
-    return _call_main(cryptic_main, rest)
+    return cryptic_main(rest)
 
 def _run_microbial(rest: List[str]) -> int:
     from mimicneoai.pipelines.microbial.pipeline import main as microbial_main
-    return _call_main(microbial_main, rest)
+    return microbial_main(rest)
 
 def _run_mutation_derived(rest: List[str]) -> int:
     from mimicneoai.pipelines.mutation.pipeline import main as md_main
-    return _call_main(md_main, rest)
+    return md_main(rest)
 
 def _run_immunogenicity_prediction(rest: List[str]) -> int:
     from mimicneoai.immunogenicity.cli import main as pred_main
@@ -65,9 +65,9 @@ def main(argv: List[str] | None = None) -> int:
 
     # 注意：这里不再为各子命令添加 "rest = REMAINDER"
     subparsers.add_parser("download_database", help="Download and extract the reference database")
-    subparsers.add_parser("cryptic",            help="Run the cryptic pipeline")
-    subparsers.add_parser("microbial",          help="Run the microbial pipeline")
-    subparsers.add_parser("mutation-derived",   help="Run the mutation-derived pipeline")
+    subparsers.add_parser("cryptic",            help="Run the cryptic pipeline", add_help=False)
+    subparsers.add_parser("microbial",          help="Run the microbial pipeline", add_help=False)
+    subparsers.add_parser("mutation-derived",   help="Run the mutation-derived pipeline", add_help=False)
     subparsers.add_parser("immunogenicity-prediction", help="Run immunogenicity prediction subtool")
     subparsers.add_parser("tiering", help="Assign priority tiers to epitope candidates", add_help=False)
     subparsers.add_parser("rsem", help="Quantify tumour RNA expression with STAR and RSEM (optional)", add_help=False)
