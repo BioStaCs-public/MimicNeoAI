@@ -6,15 +6,9 @@ import argparse
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-import pandas as pd
 import yaml
 
 from mimicneoai.config import template_path
-from mimicneoai.immunogenicity.core import (
-    InferenceConfig,
-    export_model_to_onnx,
-    run_inference,
-)
 
 
 def _load_yaml(path: str) -> Dict[str, Any]:
@@ -51,6 +45,9 @@ def _build_cfg_dict(raw: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def run_from_config(config_path: str) -> int:
+    import pandas as pd
+    from mimicneoai.immunogenicity.core import InferenceConfig, export_model_to_onnx, run_inference
+
     cfg = _build_cfg_dict(_load_yaml(config_path))
     if not cfg["model_path"]:
         raise ValueError("path.model_path is required in config.")
@@ -106,10 +103,22 @@ def run_from_config(config_path: str) -> int:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Immunogenicity prediction pipeline")
+    parser = argparse.ArgumentParser(
+        prog="mimicneoai immunogenicity-prediction",
+        description="Score an existing peptide–HLA table using a YAML configuration.",
+    )
     parser.add_argument("-c", "--configure", type=template_path, required=True, help="Path to configuration YAML")
     args = parser.parse_args(argv)
-    return run_from_config(args.configure)
+    try:
+        return run_from_config(args.configure)
+    except ModuleNotFoundError as exc:
+        if exc.name not in {"torch", "sklearn"}:
+            raise
+        parser.error(
+            f"Missing dependency '{exc.name}'. Install the prediction dependencies with "
+            "python -m pip install 'mimicneoai[immunogenicity]' "
+            "or use '.[immunogenicity]' from the source directory."
+        )
 
 
 if __name__ == "__main__":

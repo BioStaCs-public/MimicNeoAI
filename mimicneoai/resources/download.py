@@ -126,9 +126,10 @@ def create_symlink(target: Path, link_path: Path):
 
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="Download and extract MimicNeoAI database manually."
+        prog="mimicneoai download_database",
+        description="Download and extract the MimicNeoAI database."
     )
     parser.add_argument(
         "--target-dir",
@@ -136,7 +137,7 @@ def main():
         default=None,
         help="Custom path to store and extract the database (default: mimicneoai/database)",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     target_dir = Path(args.target_dir).resolve() if args.target_dir else DEFAULT_DIR.resolve()
     archive_path = target_dir / ARCHIVE_NAME

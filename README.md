@@ -38,6 +38,7 @@ source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -e .
 
+mimicneoai --version
 mimicneoai --help
 ```
 
@@ -46,6 +47,8 @@ For cryptic coordinate checks and immunogenicity prediction, install the corresp
 ```bash
 python -m pip install -e '.[cryptic,immunogenicity]'
 ```
+
+The base installation includes help for all commands. To train models, install the training dependencies with `python -m pip install -e '.[train]'`.
 
 PyTorch must match the host CPU or CUDA runtime. For isolated CPU and CUDA 11.8 environments, see the [immunogenicity runtime guide](docs/immunogenicity.md#runtime-environment).
 

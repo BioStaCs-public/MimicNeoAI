@@ -1,0 +1,14 @@
+include CITATION.cff zensical.toml
+include scripts/build_docs.py scripts/install_immunogenicity_runtime.sh
+recursive-include mimicneoai README.md
+recursive-include tests *.py
+include tests/binding/README.md
+include tests/binding/fixtures/mutation_golden/events.json
+include tests/binding/fixtures/nonmutation/cryptic.pep tests/binding/fixtures/nonmutation/microbial.fasta
+include tests/binding/fixtures/*/hla_final.result.txt
+include docs/*.md
+include docs/assets/site.css docs/assets/code.js docs/assets/mark.svg docs/assets/strands.svg
+include docs/assets/fonts/OFL.txt docs/assets/fonts/*.woff2
+include examples/immunogenicity/run_cryptic_ensemble.py
+include examples/immunogenicity/config/*.yaml
+include examples/immunogenicity/input/input_peptide_hla.csv
