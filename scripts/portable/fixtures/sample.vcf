@@ -1,0 +1,6 @@
+##fileformat=VCFv4.2
+##contig=<ID=1,length=1000>
+##INFO=<ID=CSQ,Number=.,Type=String,Description="Test fixture. Format: Allele|Consequence|Feature|Protein_position|Amino_acids|WildtypeProtein">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO
+1	10	.	A	T	.	PASS	CSQ=T|missense_variant|TEST1|2|A/T|MAC
+1	20	.	A	T	.	PASS	CSQ=T|missense_variant|TEST2|2|C/T|MAC

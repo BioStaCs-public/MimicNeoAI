@@ -29,15 +29,8 @@ def readme_pages():
         return readme[first:last].strip()
 
     install = section("## Installation", "## Quick Start")
-    install = (
-        "# Installation\n\nUse Linux with Python 3.10 or later. "
-        f"[Download the source code (ZIP)]({URL}/archive/refs/heads/main.zip), "
-        "extract it and open the directory containing `pyproject.toml`. "
-        "Alternatively, clone the repository with Git:\n\n"
-        f"```bash\ngit clone {URL}.git\ncd {NAME}\n```\n\n"
-        "Create a virtual environment and check that the command is available:\n\n"
-        + install[install.index("```bash"):]
-    )
+    install = install.replace("## Installation", "# Download and install", 1)
+    install = install.replace("\n### ", "\n## ")
     quick = section("## Quick Start", "## Epitope prioritisation").replace("## Quick Start", "# Quick start", 1)
     quick = quick.replace("### ", "## ")
     tiers = section("## Epitope prioritisation", "## Advanced configuration")[1:]
@@ -66,6 +59,7 @@ def website_links(text):
     # A GitHub README anchor may point to a dedicated page on the website.
     for anchor, page in {
         "installation": "installation.md",
+        "quick-start": "quick-start.md",
         "reuse-existing-hla-typing": "quick-start.md#reuse-existing-hla-typing",
         "epitope-prioritisation": "tiering.md",
         "rna-expression-quantification": "rsem.md",

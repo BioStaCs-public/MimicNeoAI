@@ -1,0 +1,5 @@
+sample	antigen_class	source_row_index	upstream_record_id	peptide	hla	mhc_class	immunogenicity_score	immunogenicity_status	peptide_role
+s	mutation_derived	0	a	MUT1	A	MHC-I	0.9	ok	MT
+s	mutation_derived	0	a	WT1	A	MHC-I	0.9	ok	WT
+s	mutation_derived	1	b	MUT2	B	MHC-I	0.9	ok	MT
+s	mutation_derived	2	c	MUT3	C	MHC-I	0.9	ok	MT

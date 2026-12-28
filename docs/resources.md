@@ -1,10 +1,11 @@
 # Downloads and citation
 
-Choose the version that matches your analysis. The GitHub project contains the development CLI documented on this site. The Zenodo software archive preserves the version used in the study.
+For a new analysis, start with the [installation guide](../README.md#installation). To reproduce the analyses in the study, use the archived software and data on Zenodo.
 
 | Resource | What it contains |
 |---|---|
-| [Development version](../) | Source code, current CLI, configuration templates, tests and examples. See [installation](../README.md#installation). |
+| [Linux x86_64 bundle · v0.2.0-beta](https://github.com/BioStaCs-public/MimicNeoAI/releases) | Look for the `.tar.xz` archive and `SHA256SUMS` under **Assets**. Includes Python and CPU dependencies. |
+| [Development version](../) | Source code, configuration templates, tests and examples. Choose this for development or a custom Python environment. |
 | [Study software · v0.1.0](https://doi.org/10.5281/zenodo.25601656) | Archived software and the additional scripts used to reproduce the study analyses. |
 | [Study data · v1.1](https://doi.org/10.5281/zenodo.22652666) | Model development datasets, trained models, microbial reference database, predicted peptide tables and molecular dynamics files. |
 
@@ -16,7 +17,7 @@ If you used the study software, cite its versioned record:
 
 > Chen, T. MimicNeoAI is an integrated framework for multi-source epitope discovery and molecular mimicry analysis. Version 0.1.0. Zenodo. [doi:10.5281/zenodo.25601656](https://doi.org/10.5281/zenodo.25601656).
 
-If you used a development checkout, record the Git commit as well. Run this from the repository root:
+For the Linux bundle, record the version shown by `mimicneoai --version`. For a development checkout, also record the Git commit from the repository root:
 
 ```bash
 git rev-parse HEAD
