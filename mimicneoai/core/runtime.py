@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
-import argparse
 import os
 import traceback
 from contextlib import closing
 from multiprocessing import Manager
 from pathlib import Path
 
-from mimicneoai.config import load_configure, template_path
+from yaml import YAMLError
+
+from mimicneoai.cli.arguments import pipeline_parser
+from mimicneoai.cli.samples import check_input_dir, link_reads, select_samples
+from mimicneoai.config.loader import workflow_config
 from mimicneoai.core.parallel import NoDaemonPool
 from mimicneoai.core.pipeline_tools import raise_for_failed_samples, tools
 from mimicneoai.hla.typing import import_hla_results
@@ -45,62 +48,56 @@ def _run_jobs(jobs, pool_size, configure, paths, tool):
     raise_for_failed_samples(results)
 
 
-def _hla_file(args, config):
-    value = args.hla_file
-    base = Path.cwd()
-    if value is None:
-        value = config["path"].get("hla_file")
-        base = Path(args.configure).resolve().parent
-    if value is None:
-        return None
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError("hla_file must be a non-empty path")
-    return str(base / Path(value).expanduser())
-
-
 def run_pipeline(argv, *, directory, flag, steps, build_jobs, require_tmp=True,
                  typing_switch="hlatyping"):
     """Build (label, worker, sample) jobs, then run them with one shared log."""
-    parser = argparse.ArgumentParser(prog=f"mimicneoai {directory.lower()}",
-                                     description=f"MimicNeoAI ({directory} pipeline)")
-    parser.add_argument("-c", "--configure", type=template_path, required=True,
-                        help="Path to configuration YAML")
-    parser.add_argument("-p", "--paths", type=template_path, help="Path to paths YAML")
-    parser.add_argument("--workdir", help="Log directory root (default: pipeline output directory)")
-    parser.add_argument("--hla-file", help="Use an existing HLA-HD result instead of typing. "
-                        "For a batch, include {sample} in the path (tumour ID for a pair).")
+    command = directory.lower()
+    parser = pipeline_parser(command)
     if argv and argv[0] == "--":
         argv = argv[1:]
     args = parser.parse_args(argv)
-
-    configure = load_configure(args.configure)
-    root = configure.get("path", {}).get("output_dir")
-    if not root:
-        raise ValueError("configure.path.output_dir must be set")
-    output = Path(root).expanduser() / directory
-    workdir = Path(args.workdir or output).expanduser().resolve()
-    if require_tmp:
-        _prepare_runtime_directories(configure)
-
-    if not isinstance(configure.get("samples"), list) or not configure["samples"]:
-        raise ValueError("configure.samples must be a non-empty list")
-    jobs = list(build_jobs(configure))
-    labels = [label for label, _, _ in jobs]
-    pool_size = int(configure.get("args", {}).get("pool_size", 1))
-    if pool_size < 1:
-        raise ValueError("configure.args.pool_size must be positive")
+    try:
+        configure = workflow_config(args, command)
+        reads = select_samples(args, configure, command)
+        folders = configure["path"]
+        if not folders.get("output_dir"):
+            raise ValueError("Provide --outdir or configure.path.output_dir")
+        output = Path(folders["output_dir"]).expanduser() / directory
+        workdir = Path(args.workdir or output).expanduser().resolve()
+        if not isinstance(configure.get("samples"), list) or not configure["samples"]:
+            raise ValueError("Provide --sample, --sample-sheet or a non-empty configure.samples list")
+        if reads:
+            folders["input_dir"] = str(output.absolute() / ".inputs")
+        elif args.sample is not None or args.input_dir is not None:
+            check_input_dir(configure)
+        jobs = list(build_jobs(configure))
+        labels = [label for label, _, _ in jobs]
+        pool_size = int(configure["args"].get("pool_size", 1))
+        if pool_size < 1:
+            raise ValueError("configure.args.pool_size must be positive")
+        if require_tmp or args.tmp_dir or args.sample or args.sample_sheet or args.input_dir:
+            folders.setdefault("tmp_dir", str(output / "tmp"))
+            _prepare_runtime_directories(configure)
+        if reads:
+            link_reads(reads, Path(folders["input_dir"]))
+    except (ValueError, OSError, YAMLError) as exc:
+        parser.error(str(exc))
 
     with Manager() as mgr, closing(tools(str(workdir), flag, mgr.Lock())) as tool:
         tool.write_log(f"work_path: {tool.sys_path}", "info")
         tool.write_log(f"start_log: {tool.start_log}", "info")
         tool.write_log(f"cmd_log: {tool.cmd_log_dir}", "info")
-        paths = tool.get_paths(args.paths)
-        pattern = _hla_file(args, configure)
-        if pattern is not None:
-            tumors = [label.split(",", 1)[0].strip() for label in labels]
-            import_hla_results(pattern, tumors, output, steps["hla"], tool)
-            configure["path"]["hla_file"] = pattern
-            configure["others"][typing_switch] = False
+        if folders.get("tmp_dir") and Path(folders["tmp_dir"]).is_dir():
+            tool.default_env["TMPDIR"] = str(Path(folders["tmp_dir"]).resolve())
+        try:
+            paths = tool.get_paths(args.paths)
+            pattern = folders.get("hla_file")
+            if pattern is not None:
+                tumors = [label.split(",", 1)[0].strip() for label in labels]
+                import_hla_results(pattern, tumors, output, steps["hla"], tool)
+                configure["others"][typing_switch] = False
+        except (ValueError, OSError, YAMLError) as exc:
+            parser.error(str(exc))
 
         # A saved configure file can be used again without duplicating the source directory.
         tool.cp_configure(configure)

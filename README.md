@@ -68,7 +68,26 @@ For the study models, use `--hla-source netmhc-pseudoseq` and the [HLA pseudoseq
 
 Check `mimicneoai/config/paths.yaml` before running a workflow. Relative paths start at the directory containing the YAML file. By default, the binding predictor directories sit alongside the MimicNeoAI repository. Executable names without a directory, such as `bcftools`, are looked up on `PATH`.
 
-Copy a workflow configuration and replace the example paths and sample names:
+### Run from FASTQ files
+
+Once the tools and references are configured, the three discovery workflows can take paired-end FASTQ files directly. The original filenames do not need to match the sample ID.
+
+```bash
+mimicneoai microbial -s T1 -1 T1_R1.fastq.gz -2 T1_R2.fastq.gz -o results -t 16
+
+mimicneoai mutation-derived \
+  -s T1 -1 T1_R1.fastq.gz -2 T1_R2.fastq.gz \
+  --normal N1 --normal-r1 N1_R1.fastq.gz --normal-r2 N1_R2.fastq.gz \
+  --bed targets.bed -o results -t 16
+
+mimicneoai cryptic --sample-sheet samples.tsv -o results -t 16 -j 3
+```
+
+Use `-t` for threads per sample and `-j` for concurrent samples or pairs. To reuse an existing directory layout, replace the FASTQ arguments with `-i reads`, keeping the sample IDs. See [Sample input and configuration](docs/cli.md) for the TSV format and how to override a workflow YAML.
+
+### Run from a workflow YAML
+
+To customise individual stages or reuse an existing workflow, copy a configuration and replace the example paths and sample names:
 
 ```bash
 cp mimicneoai/config/microbial_configure.yaml microbial.run.yaml
@@ -96,7 +115,7 @@ mimicneoai mimicry \
   -c mimicry.run.yaml
 ```
 
-Adjust reference paths, sample pairing and resource limits for each run.
+Command-line options override the corresponding YAML settings for that run only. For example, `mimicneoai microbial -c microbial.run.yaml -t 16 -j 2` keeps the samples in the YAML and changes the thread and job counts.
 
 ### Reuse existing HLA typing
 
