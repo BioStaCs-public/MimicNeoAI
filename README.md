@@ -1,6 +1,6 @@
-# MimicNeoAI
+# <img src="docs/assets/mark.svg" width="36" height="36" align="top" alt=""> MimicNeoAI
 
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE) [![Python](https://img.shields.io/badge/Python-%3E%3D3.10-3776AB.svg)](pyproject.toml) [![Development status](https://img.shields.io/badge/status-research%20beta-orange.svg)](#project-status)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE) [![Python](https://img.shields.io/badge/Python-%3E%3D3.10-3776AB.svg)](pyproject.toml) [![Development status](https://img.shields.io/badge/status-research%20beta-orange.svg)](#project-status) [![User guide](https://img.shields.io/badge/docs-user%20guide-0061c8.svg)](https://taochen-code.github.io/MimicNeoAI/) [![GitHub stars for BioStaCs-public/MimicNeoAI](https://img.shields.io/github/stars/BioStaCs-public/MimicNeoAI?style=flat&logo=github&label=stars)](https://github.com/BioStaCs-public/MimicNeoAI/stargazers) [![Software DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25601656-1682b6.svg)](https://doi.org/10.5281/zenodo.25601656)
 
 MimicNeoAI identifies candidate epitopes from tumour sequencing data. It searches for peptides derived from short open reading frames in non-coding or newly assembled transcripts, microbial proteins and somatic mutations. You can predict HLA binding, score immunogenicity with a model trained for each source and prioritise candidates for further study.
 
