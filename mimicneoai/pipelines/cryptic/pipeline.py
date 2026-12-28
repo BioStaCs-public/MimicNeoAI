@@ -3,7 +3,7 @@
 Launcher for the cryptic (lncRNA/sORF-derived) antigen pipeline.
 It mirrors the original run.sh flow:
 
-00  QC (tumor + optional control)
+00  QC (tumor + matched normal)
 01  STAR alignment
 02  lncRNA/sORF discovery (known + novel/trinity)
 03  Salmon quant (tumor)

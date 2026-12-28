@@ -53,10 +53,22 @@ def _read_pair(sample, r1, r2, base, seen):
     return files
 
 
+def _check_pairs(samples, command):
+    if command == "microbial":
+        return
+    for label in samples:
+        pair = [value.strip() for value in str(label).split(",")]
+        if len(pair) != 2 or not all(pair) or pair[0] == pair[1]:
+            raise ValueError(f"[{label}] {command} requires a matched normal sample. "
+                             "Use --normal, a six-column sample sheet or Tumor,Normal in YAML.")
+
+
 def select_samples(args, config, command):
     """Replace the YAML sample list only when a new one is supplied."""
     if all(value is None for value in (args.sample, args.sample_sheet, args.r1, args.r2,
                                        args.normal, args.normal_r1, args.normal_r2)):
+        if isinstance(config.get("samples"), list):
+            _check_pairs(config["samples"], command)
         return {}
 
     samples = []
@@ -67,8 +79,8 @@ def select_samples(args, config, command):
         tumor, normal = row["sample"], row.get("normal")
         if not normal and (row.get("normal_r1") or row.get("normal_r2")):
             raise ValueError(f"[{tumor}] Supply the matched normal ID with its FASTQ files")
-        if not normal and command == "mutation-derived":
-            raise ValueError(f"[{tumor}] mutation-derived requires a matched normal sample")
+        label = f"{tumor},{normal}" if normal else tumor
+        _check_pairs([label], command)
         for sample, prefix in [(tumor, ""), (normal, "normal_")]:
             if prefix and not normal:
                 continue
@@ -79,7 +91,7 @@ def select_samples(args, config, command):
             ids.add(sample)
             if base is not None:
                 reads[sample] = _read_pair(sample, row[prefix + "r1"], row[prefix + "r2"], base, seen)
-        samples.append(f"{tumor},{normal}" if normal else tumor)
+        samples.append(label)
 
     if not samples:
         raise ValueError("The sample sheet has no samples")

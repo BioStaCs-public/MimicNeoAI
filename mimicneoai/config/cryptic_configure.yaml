@@ -1,13 +1,11 @@
+# Each tumour requires a matched normal. Example for the first pair:
 # input_dir/
-# ├── Sample_001/
-# │   ├── Sample_001.R1.fq.gz
-# │   └── Sample_001.R2.fq.gz
-# ├── Sample_002/
-# │   ├── Sample_002.R1.fq.gz
-# │   └── Sample_002.R2.fq.gz
-# └── Sample_003/
-#     ├── Sample_003.R1.fq.gz
-#     └── Sample_003.R2.fq.gz
+# ├── Sample_001_T/
+# │   ├── Sample_001_T.R1.fq.gz
+# │   └── Sample_001_T.R2.fq.gz
+# └── Sample_001_N/
+#     ├── Sample_001_N.R1.fq.gz
+#     └── Sample_001_N.R2.fq.gz
 # Configuration Paths
 path:
   # hla_file: "typing/{sample}_final.result.txt"  # Optional HLA-HD results, relative to this YAML
@@ -65,7 +63,7 @@ rna_variant_editing_qc:
 others:
   QC: true
   alignment: true
-  alignment_control: false  # Paired mode only: run STAR for matched normal to produce SJ.out.tab for junction QC.
+  alignment_control: false  # Optional STAR alignment of the matched normal for junction QC.
   known: true
   novel: true
   salmon_quant: true

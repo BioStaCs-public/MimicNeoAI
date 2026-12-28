@@ -118,6 +118,24 @@ others:
 
 This mode consumes the existing `02_epitope_tasks` contract. It does not infer or repair missing event provenance. Use it only when the task manifest and event-level outputs correspond to the VCF intended for the run.
 
+## Discovery options
+
+For a single tumour–normal pair in the directory layout above:
+
+```bash
+mimicneoai mutation-derived -s Tumor_1 --normal Normal_1 -i reads \
+  --bed targets.bed --interval-padding 100 -o results
+```
+
+| Option | Default | Purpose |
+|---|---|---|
+| `--bed` | Required for variant calling unless set in YAML | Capture target intervals. |
+| `--interval-padding` | 100 | Bases added at each end of a target interval. |
+| `--min-allele-fraction` | 0.02 | Tumour allele fraction for Mutect2 filtering and VarDict. This is not a matched-normal or Strelka2 cutoff. |
+| `--min-base-quality` | 20 | Minimum base quality for Mutect2. |
+
+For shared settings, see [prediction options](cli.md#prediction-options).
+
 ## Run
 
 ```bash

@@ -6,6 +6,64 @@ import shlex
 from mimicneoai.config import load_configure
 
 
+# Command-line names differ from the original YAML fields in the three workflows.
+DISCOVERY_OPTIONS = {
+    "microbial": {
+        "search_engine": "microbial_peptide_search_engine",
+        "remove_mouse_host": "remove_mouse_host",
+        "min_identity": "blastx_min_percent_identity",
+        "min_query_coverage": "blastx_min_query_coverage",
+        "max_evalue": "blastx_max_evalue",
+    },
+    "cryptic": {
+        "strandedness": "strandedness",
+        "min_tumor_tpm": "min_tpm_tumor",
+        "max_normal_tpm": "max_tpm_ctrl",
+        "min_log2fc": "min_log2fc",
+    },
+    "mutation-derived": {
+        "interval_padding": "pad_bp",
+        "min_allele_fraction": "min_allele_fraction",
+        "min_base_quality": "min_base_quality",
+    },
+}
+BINDING_SWITCH = {
+    "microbial": "run_binding_prediction",
+    "cryptic": "hla_binding_pred",
+    "mutation-derived": "peptides_identification_and_binding_prediction",
+}
+
+
+def _prediction_options(args, command, others):
+    binding = others.get(BINDING_SWITCH[command], True)
+    if args.binding_preset is not None or args.binding_workers is not None:
+        default_backend = "pvactools" if command == "cryptic" else "mimicneoai"
+        backend = str(others.get("binding_prediction_backend", default_backend)).strip().lower()
+        if not binding or backend != "mimicneoai":
+            raise ValueError("--binding-preset and --binding-workers require MimicNeoAI binding prediction")
+    if args.binding_preset is not None:
+        others["binding_prediction_preset"] = args.binding_preset
+    if args.binding_workers is not None:
+        others["binding_prediction_workers"] = args.binding_workers
+
+    if args.immunogenicity is not None:
+        others["run_immunogenicity_prediction"] = args.immunogenicity
+    tuning = any(v is not None for v in (args.device, args.batch_size, args.model_dir))
+    if tuning and not others.get("run_immunogenicity_prediction"):
+        raise ValueError("Enable --immunogenicity before using --device, --batch-size or --model-dir")
+    if command == "cryptic" and not binding and (args.immunogenicity or tuning):
+        raise ValueError("Cryptic immunogenicity prediction requires others.hla_binding_pred: true")
+    if args.device is not None:
+        others["immunogenicity_device"] = args.device
+    if args.batch_size is not None:
+        others["immunogenicity_batch_size"] = args.batch_size
+    if args.model_dir is not None:
+        root = Path(args.model_dir).expanduser().resolve()
+        if not args.model_dir.strip() or not root.is_dir():
+            raise ValueError(f"--model-dir must be an existing directory: {args.model_dir}")
+        others["immunogenicity_model_root"] = str(root)
+
+
 def _defaults(command):
     template = command.replace("-", "_") + "_configure.yaml"
     config = load_configure(Path(__file__).with_name(template))
@@ -68,6 +126,13 @@ def workflow_config(args, command):
             config["args"][other] = args.threads
     if args.jobs is not None:
         config["args"]["pool_size"] = args.jobs
+    for name, key in DISCOVERY_OPTIONS[command].items():
+        value = getattr(args, name)
+        if value is not None:
+            config["others"][key] = value
+    if command == "cryptic" and args.trinity_mem is not None:
+        config["args"]["trinity_mem"] = args.trinity_mem
+    _prediction_options(args, command, config["others"])
     if command == "mutation-derived":
         if args.bed is not None:
             config["others"]["bed_file"] = _path(args.bed)

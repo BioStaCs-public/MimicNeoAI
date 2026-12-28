@@ -5,7 +5,7 @@ The cryptic pipeline discovers short open reading frames (sORFs) from known nonc
 ## Workflow
 
 ```text
-Tumor RNA FASTQ + optional matched-normal RNA FASTQ
+Tumor RNA FASTQ + matched-normal RNA FASTQ
   -> read QC and STAR alignment
   -> known-noncoding and novel transcript discovery
   -> Salmon tumor/control quantification
@@ -57,7 +57,9 @@ Production Core QC also requires the configured GRCh38 reference, GENCODE annota
 
 ## Input Layout
 
-FASTQ files are grouped by sample:
+Each tumour must have a distinct matched normal. The workflow compares their expression levels to select aberrantly expressed peptides. This pairing is required even when the optional normal STAR alignment is disabled.
+
+For directory input, group FASTQ files by sample:
 
 ```text
 <input_dir>/
@@ -160,6 +162,25 @@ If external-normal QC removes an initially selected peptide, step 08c continues 
 `rna_variant_editing_qc.enabled` remains `false` in the current strict main configuration. Reference-translation mismatches and RNA-dependent parents are retained in provisional or excluded sidecars and do not enter the strict primary Core.
 
 The optional RNA variant helper can assess normalized VCF and read-level evidence for exploratory sequence reconstruction. REDIportal is not a required dependency of the main pipeline, and RNA-only differences must not be described as somatic, non-editing, or tumor-specific mutations.
+
+## Discovery options
+
+For a single pair in the directory layout above:
+
+```bash
+mimicneoai cryptic -s Tumor_1 --normal Normal_1 -i reads -o results \
+  --strandedness reverse --trinity-mem 100G
+```
+
+| Option | Default | Purpose |
+|---|---|---|
+| `--strandedness` | `reverse` | StringTie library orientation: `reverse`, `forward` or `none`. |
+| `--trinity-mem` | `100G` | Memory limit per Trinity run. |
+| `--min-tumor-tpm` | 5 | Minimum expression in the tumour (TPM). |
+| `--max-normal-tpm` | 0.5 | Maximum expression in the matched normal (TPM). |
+| `--min-log2fc` | 4 | Minimum log2 fold change in expression between tumour and matched normal. |
+
+For shared settings, see [prediction options](cli.md#prediction-options).
 
 ## Run
 

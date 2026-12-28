@@ -17,7 +17,7 @@ For the version used in the study (v0.1.0) and the accompanying analysis scripts
 | Workflow | Primary input | Main output | Documentation |
 |---|---|---|---|
 | Microbial antigen | Tumour RNA/WGS FASTQ, optionally paired with matched normal | Matched-normal-depleted microbial peptide Core | [Microbial pipeline](docs/microbial.md) |
-| Cryptic antigen | Tumour RNA FASTQ, preferably with matched-normal RNA | Expression-, ORF-, mapping-, and junction-supported cryptic peptide Core | [Cryptic pipeline](docs/cryptic.md) |
+| Cryptic antigen | Matched tumour and normal RNA FASTQs | Expression-, ORF-, mapping-, and junction-supported cryptic peptide Core | [Cryptic pipeline](docs/cryptic.md) |
 | Mutation-derived antigen | Matched tumour–normal WES FASTQ | Event-level mutant peptides with matched-WT controls | [Mutation-derived pipeline](docs/mutation-derived.md) |
 | Immunogenicity prediction | Peptide-HLA table | Source-specific immunogenicity scores and input QC | [Immunogenicity prediction](docs/immunogenicity.md) |
 | Epitope prioritisation | Binding and immunogenicity predictions with source-specific evidence | Priority tier per peptide-HLA pair and per peptide | [Tiering](#epitope-prioritisation) |
@@ -72,6 +72,8 @@ Check `mimicneoai/config/paths.yaml` before running a workflow. Relative paths s
 
 Once the tools and references are configured, the three discovery workflows can take paired-end FASTQ files directly. The original filenames do not need to match the sample ID.
 
+The `cryptic` and `mutation-derived` commands require a matched normal for each tumour. Only `microbial` accepts a tumour without a matched normal. Run `mimicneoai <command> --help` for workflow-specific options and examples.
+
 ```bash
 mimicneoai microbial -s T1 -1 T1_R1.fastq.gz -2 T1_R2.fastq.gz -o results -t 16
 
@@ -80,7 +82,7 @@ mimicneoai mutation-derived \
   --normal N1 --normal-r1 N1_R1.fastq.gz --normal-r2 N1_R2.fastq.gz \
   --bed targets.bed -o results -t 16
 
-mimicneoai cryptic --sample-sheet samples.tsv -o results -t 16 -j 3
+mimicneoai cryptic --sample-sheet pairs.tsv -o results -t 16 -j 3
 ```
 
 Use `-t` for threads per sample and `-j` for concurrent samples or pairs. To reuse an existing directory layout, replace the FASTQ arguments with `-i reads`, keeping the sample IDs. See [Sample input and configuration](docs/cli.md) for the TSV format and how to override a workflow YAML.
@@ -132,7 +134,7 @@ Alternatively, set `path.hla_file` in the workflow YAML, relative to that file. 
 
 The default `fast` preset screens peptide–HLA pairs with NetMHCpanEL 4.2 (HLA-I) or NetMHCIIpanEL 4.3 (HLA-II). Pairs with an eluted-ligand percentile rank below 10 proceed to multi-algorithm prediction. The `full` preset omits the initial screen. See the [binding prediction guide](docs/binding.md) for the predictors and output fields.
 
-Immunogenicity prediction is optional and disabled by default. The models were trained independently, so scores are interpreted within each antigen source. The cryptic score is the mean positive-class probability across ten models.
+Add `--immunogenicity` to score candidates after binding prediction. This step is off by default. The models were trained independently, so scores are interpreted within each antigen source. The cryptic score is the mean positive-class probability across ten models. See [prediction options](docs/cli.md#prediction-options) for model, device and worker settings.
 
 ## Epitope prioritisation
 

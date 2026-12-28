@@ -125,6 +125,25 @@ Samples exceeding `paired_core_max_estimated_peptide_windows` are marked `scale_
 
 `candidate_selection.mode: all` retains the complete QC-passed peptide Core and is the generic default. `ranked_cap` ranks microbial source groups and limits unique peptide sequences independently for HLA-I and HLA-II. Candidates outside the cap are deferred for computation; they are not failed QC records or non-binders.
 
+## Discovery options
+
+The microbial workflow accepts a tumour alone or a tumour–normal pair. For example, to search with DIAMOND and then score candidate immunogenicity:
+
+```bash
+mimicneoai microbial -s T1 -1 T1_R1.fastq.gz -2 T1_R2.fastq.gz \
+  --search-engine diamond --immunogenicity -o results
+```
+
+| Option | Default | Purpose |
+|---|---|---|
+| `--search-engine` | `blastx` | Choose `blastx` or `diamond`. Configure the matching database in `paths.yaml`. |
+| `--remove-mouse-host` | Off | Also filter against MM10. Use `--no-remove-mouse-host` to override the YAML. |
+| `--min-identity` | 100 | Minimum alignment identity (%). |
+| `--min-query-coverage` | 90 | Minimum query coverage (%). |
+| `--max-evalue` | 1e-5 | Maximum E-value for retained protein hits. |
+
+For shared settings, see [prediction options](cli.md#prediction-options).
+
 ## Run
 
 ```bash
