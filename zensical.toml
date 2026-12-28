@@ -1,0 +1,59 @@
+[project]
+site_name = "MimicNeoAI"
+site_description = "Discover cryptic, microbial and mutation-derived epitopes, prioritise candidates and compare peptides across antigen sources."
+site_url = "__SITE__"
+repo_url = "__REPO__"
+repo_name = "GitHub"
+copyright = "Copyright © 2010–2026 BioStaCs · Apache 2.0"
+extra_css = ["assets/site.css"]
+extra_javascript = ["assets/code.js"]
+
+nav = [
+  { "Home" = "index.md" },
+  { "Download" = [
+    { "Installation" = "installation.md" },
+    { "Tools and databases" = "database-and-paths.md" },
+    { "Downloads and citation" = "resources.md" },
+  ] },
+  { "Workflows" = [
+    { "Quick start" = "quick-start.md" },
+    { "Cryptic" = "cryptic.md" },
+    { "Microbial" = "microbial.md" },
+    { "Mutation-derived" = "mutation-derived.md" },
+    { "HLA binding" = "binding.md" },
+    { "Immunogenicity" = "immunogenicity.md" },
+    { "Epitope prioritisation" = "tiering.md" },
+    { "Molecular mimicry" = "mimicry.md" },
+  ] },
+  { "Documentation" = [
+    { "Command reference" = "commands.md" },
+    { "Samples and configuration" = "cli.md" },
+    { "RNA quantification" = "rsem.md" },
+  ] },
+  { "Support" = [
+    { "Troubleshooting" = "troubleshooting.md" },
+  ] },
+]
+
+[project.theme]
+language = "en"
+logo = "assets/mark.svg"
+favicon = "assets/mark.svg"
+font = false
+features = [
+  "content.code.copy", "navigation.footer", "navigation.tabs",
+  "navigation.tabs.sticky", "navigation.top", "navigation.tracking", "search.highlight",
+]
+
+[project.theme.icon]
+repo = "fontawesome/brands/github"
+
+[[project.theme.palette]]
+scheme = "default"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+scheme = "slate"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to light mode"
