@@ -69,12 +69,14 @@ def load_run_config(path: Path) -> MimicryRunConfig:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
+        prog="mimicneoai mimicry",
         description=(
             "Identify within-patient, cross-source sequence-similar peptide pairs "
             "and optionally assess shared predicted HLA-I binding."
         )
     )
-    parser.add_argument("-c", "--configure", required=True, type=template_path)
+    parser.add_argument("-c", "--configure", required=True, type=template_path,
+                        help="Path to the molecular mimicry YAML configuration")
     return parser
 
 

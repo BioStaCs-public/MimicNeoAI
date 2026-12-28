@@ -1,6 +1,7 @@
 """Check entry points and resources after moving the v0.1.0 modules."""
 
 from importlib import import_module
+from importlib.resources import files
 from pathlib import Path
 
 import pytest
@@ -8,7 +9,7 @@ import pytest
 from mimicneoai.config import template_path
 from mimicneoai.resources.download import DEFAULT_DIR
 
-PACKAGE = Path(__file__).resolve().parents[1] / "mimicneoai"
+PACKAGE = Path(files("mimicneoai"))
 
 
 @pytest.mark.parametrize("old, new", [

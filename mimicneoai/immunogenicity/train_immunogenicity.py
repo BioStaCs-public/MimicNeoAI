@@ -29,10 +29,18 @@ from typing import Dict, Iterable, List, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-import torch
-from sklearn.metrics import accuracy_score, average_precision_score, roc_auc_score
-from torch import nn
-from torch.utils import data
+
+# Keep the training command's help available in a base installation.
+_missing_dependency = None
+try:
+    import torch
+    from sklearn.metrics import accuracy_score, average_precision_score, roc_auc_score
+    from torch import nn
+    from torch.utils import data
+except ModuleNotFoundError as exc:
+    if exc.name not in {"torch", "sklearn"}:
+        raise
+    _missing_dependency = exc.name
 
 try:
     from tqdm.auto import tqdm
@@ -1678,6 +1686,12 @@ def main() -> None:
     parser.add_argument("--smoke-rows-per-label", default=0, type=int)
     parser.add_argument("--skip-kfold", action="store_true")
     args = parser.parse_args()
+    if _missing_dependency:
+        parser.exit(
+            2, f"{parser.prog}: missing dependency '{_missing_dependency}'. "
+            "Install the training dependencies with python -m pip install 'mimicneoai[train]' "
+            "or use '.[train]' from the source directory.\n"
+        )
     if args.hla_source == "fasta" and args.hla_fasta is None:
         parser.error("--hla-source fasta requires --hla-fasta FILE. For the study models, use --hla-source netmhc-pseudoseq.")
 
