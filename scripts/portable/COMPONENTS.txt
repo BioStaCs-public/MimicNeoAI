@@ -1,0 +1,8 @@
+This CPU runtime is for running MimicNeoAI, not for building C++ extensions.
+It omits selected third-party tests, PyTorch headers and CMake files.
+
+The mutation workflow uses ref-transcript-mismatch-reporter from VAtools
+6.1.0 (The Griffith Lab, https://github.com/griffithlab/vatools). The private
+build 6.1.0+mimicneoai.1 contains the unmodified reporter and its entry point,
+not the other VAtools commands. See the MIT licence in:
+runtime/python/lib/python3.13/site-packages/vatools-6.1.0+mimicneoai.1.dist-info/licenses/LICENSE

@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+# The public commands are symlinks to this file.
+name=${0##*/}
+script=$(readlink -f -- "$0")
+root=${script%/bin/launch}
+export PATH="$root/libexec${PATH:+:$PATH}"
+unset PYTHONHOME PYTHONPATH PYTHONUSERBASE
+export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1
+exec "$root/runtime/python/bin/python3" -I -B "$root/runtime/python/bin/$name" "$@"

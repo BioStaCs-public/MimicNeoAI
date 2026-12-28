@@ -1,0 +1,4 @@
+MT Epitope Seq	WT Epitope Seq	HLA Allele	Ensembl Gene ID	Variant Type	Best MT IC50 Score	Median MT IC50 Score	Best MT Percentile	Median MT Percentile	Corresponding Fold Change	Median Fold Change
+MUT1	WT1	A	gene1.1	missense	2	5	0.1	0.2	15	12
+MUT2	WT2	B	gene1.1	FS	2	5	0.1	0.2	15	12
+MUT3	WT3	C	gene2	missense	2	5	0.1	0.2	15	12
