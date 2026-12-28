@@ -43,8 +43,8 @@ Documentation = "https://github.com/BioStaCs-public/MimicNeoAI/blob/main/README.
 
 # Console entry points (installed as shell commands)
 [project.scripts]
-mimicneoai = "mimicneoai.__main__:main"
-mimicneoai-train-immunogenicity = "mimicneoai.immunogenicity_prediction.train_immunogenicity:main"
+mimicneoai = "mimicneoai.cli.main:main"
+mimicneoai-train-immunogenicity = "mimicneoai.immunogenicity.train_immunogenicity:main"
 
 [project.optional-dependencies]
 cryptic = ["pysam"]
@@ -63,16 +63,15 @@ include-package-data = true
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["mimicneoai", "mimicneoai.*"]
+namespaces = false
 
-# Ship example YAMLs (and any small templates) inside the wheel/sdist
+# Ship runtime templates and feature definitions with the package.
 [tool.setuptools.package-data]
 mimicneoai = [
-  "configures/*.yaml",
-  "configures/*.yml",
-  "configures/epitope_tiering.tsv",
-  "immunogenicity_prediction/*.R",
-  "immunogenicity_prediction/resources/*",
-  "immunogenicity_prediction/resources/hla_pseudoseq/*.md",
-  "immunogenicity_prediction/resources/hla_pseudoseq/*.py",
-  "mimicry/*.md"
+  "config/*.yaml",
+  "config/epitope_tiering.tsv",
+  "immunogenicity/*.R",
+  "immunogenicity/resources/*",
+  "immunogenicity/resources/hla_pseudoseq/*.md",
+  "immunogenicity/resources/hla_pseudoseq/*.py"
 ]

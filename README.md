@@ -16,14 +16,14 @@ For the version used in the study (v0.1.0) and the accompanying analysis scripts
 
 | Workflow | Primary input | Main output | Documentation |
 |---|---|---|---|
-| Microbial antigen | Tumour RNA/WGS FASTQ, optionally paired with matched normal | Matched-normal-depleted microbial peptide Core | [Microbial pipeline](mimicneoai/microbial_pipeline/README.md) |
-| Cryptic antigen | Tumour RNA FASTQ, preferably with matched-normal RNA | Expression-, ORF-, mapping-, and junction-supported cryptic peptide Core | [Cryptic pipeline](mimicneoai/cryptic_pipeline/README.md) |
-| Mutation-derived antigen | Matched tumour–normal WES FASTQ | Event-level mutant peptides with matched-WT controls | [Mutation-derived pipeline](mimicneoai/mutation_derived_pipeline/README.md) |
-| Immunogenicity prediction | Peptide-HLA table | Source-specific immunogenicity scores and input QC | [Immunogenicity prediction](mimicneoai/immunogenicity_prediction/README.md) |
+| Microbial antigen | Tumour RNA/WGS FASTQ, optionally paired with matched normal | Matched-normal-depleted microbial peptide Core | [Microbial pipeline](docs/microbial.md) |
+| Cryptic antigen | Tumour RNA FASTQ, preferably with matched-normal RNA | Expression-, ORF-, mapping-, and junction-supported cryptic peptide Core | [Cryptic pipeline](docs/cryptic.md) |
+| Mutation-derived antigen | Matched tumour–normal WES FASTQ | Event-level mutant peptides with matched-WT controls | [Mutation-derived pipeline](docs/mutation-derived.md) |
+| Immunogenicity prediction | Peptide-HLA table | Source-specific immunogenicity scores and input QC | [Immunogenicity prediction](docs/immunogenicity.md) |
 | Epitope prioritisation | Binding and immunogenicity predictions with source-specific evidence | Priority tier per peptide-HLA pair and per peptide | [Tiering](#epitope-prioritisation) |
-| Molecular mimicry | Quality-controlled HLA-I candidate tables from two or more antigen sources, with optional binding results | Within-patient sequence-similar pairs and predicted mimicry candidates | [Molecular mimicry](mimicneoai/mimicry/README.md) |
+| Molecular mimicry | Quality-controlled HLA-I candidate tables from two or more antigen sources, with optional binding results | Within-patient sequence-similar pairs and predicted mimicry candidates | [Molecular mimicry](docs/mimicry.md) |
 
-The antigen workflows use HLA-I peptides of 8–11 amino acids and HLA-II peptides of 13–17 amino acids in the packaged configuration. The native binding backend is documented separately in the [binding prediction guide](mimicneoai/functions/binding_prediction/README.md).
+The antigen workflows use HLA-I peptides of 8–11 amino acids and HLA-II peptides of 13–17 amino acids in the packaged configuration. The native binding backend is documented separately in the [binding prediction guide](docs/binding.md).
 
 Molecular mimicry analysis is restricted to HLA-I candidates of 8–11 amino acids. A sequence-similar pair is classified as a predicted mimicry candidate only when both peptides are predicted to bind the same HLA-I allele carried by the patient.
 
@@ -48,11 +48,11 @@ Install the extras needed for cryptic coordinate checks and immunogenicity predi
 python -m pip install -e '.[cryptic,immunogenicity]'
 ```
 
-PyTorch must match the host CPU or CUDA runtime. For isolated CPU and CUDA 11.8 environments, see the [immunogenicity runtime guide](mimicneoai/immunogenicity_prediction/README.md#runtime-environment).
+PyTorch must match the host CPU or CUDA runtime. For isolated CPU and CUDA 11.8 environments, see the [immunogenicity runtime guide](docs/immunogenicity.md#runtime-environment).
 
 ## References and External Software
 
-Each workflow calls established third-party tools such as `fastp`, `samtools`, HLA-HD, GATK, VEP, STAR, Salmon, NetMHCpan, NetMHCIIpan, MHCflurry, and MHCnuggets. The exact requirements differ by workflow and are listed in the corresponding pipeline README.
+Each workflow calls established third-party tools such as `fastp`, `samtools`, HLA-HD, GATK, VEP, STAR, Salmon, NetMHCpan, NetMHCIIpan, MHCflurry, and MHCnuggets. The [workflow guides](#workflows) list the tools required for each analysis.
 
 The optional database helper downloads the MimicNeoAI reference bundle:
 
@@ -60,21 +60,21 @@ The optional database helper downloads the MimicNeoAI reference bundle:
 mimicneoai download_database --target-dir /path/to/MimicNeoAI_database
 ```
 
-Review the [database and path guide](mimicneoai/configures/Database_and_Paths.md) before running an analysis. Some external predictors, HLA pseudosequence files, reference datasets, and model payloads have their own licences or access terms and are therefore not distributed in this Git repository.
+Review the [database and path guide](docs/database-and-paths.md) before running an analysis. Some external predictors, HLA pseudosequence files, reference datasets, and model payloads have their own licences or access terms and are therefore not distributed in this Git repository.
 
-For the study models, use `--hla-source netmhc-pseudoseq` and the [HLA pseudosequence setup instructions](mimicneoai/immunogenicity_prediction/resources/hla_pseudoseq/README.md). For full-length HLA sequences, download `hla_prot.fasta` from [IPD-IMGT/HLA](https://www.ebi.ac.uk/ipd/imgt/hla/download/) and pass `--hla-source fasta --hla-fasta /path/to/hla_prot.fasta` when training.
+For the study models, use `--hla-source netmhc-pseudoseq` and the [HLA pseudosequence setup instructions](mimicneoai/immunogenicity/resources/hla_pseudoseq/README.md). For full-length HLA sequences, download `hla_prot.fasta` from [IPD-IMGT/HLA](https://www.ebi.ac.uk/ipd/imgt/hla/download/) and pass `--hla-source fasta --hla-fasta /path/to/hla_prot.fasta` when training.
 
 ## Quick Start
 
-Check `mimicneoai/configures/paths.yaml` before running a workflow. Relative paths start at the directory containing the YAML file. By default, the binding predictor directories sit alongside the MimicNeoAI repository. Executable names without a directory, such as `bcftools`, are looked up on `PATH`.
+Check `mimicneoai/config/paths.yaml` before running a workflow. Relative paths start at the directory containing the YAML file. By default, the binding predictor directories sit alongside the MimicNeoAI repository. Executable names without a directory, such as `bcftools`, are looked up on `PATH`.
 
 Copy a workflow configuration and replace the example paths and sample names:
 
 ```bash
-cp mimicneoai/configures/microbial_configure.yaml microbial.run.yaml
-cp mimicneoai/configures/cryptic_configure.yaml cryptic.run.yaml
-cp mimicneoai/configures/mutation_derived_configure.yaml mutation.run.yaml
-cp mimicneoai/configures/mimicry_configure.yaml mimicry.run.yaml
+cp mimicneoai/config/microbial_configure.yaml microbial.run.yaml
+cp mimicneoai/config/cryptic_configure.yaml cryptic.run.yaml
+cp mimicneoai/config/mutation_derived_configure.yaml mutation.run.yaml
+cp mimicneoai/config/mimicry_configure.yaml mimicry.run.yaml
 ```
 
 Run a workflow with its analysis configuration and the shared tool/reference configuration:
@@ -82,15 +82,15 @@ Run a workflow with its analysis configuration and the shared tool/reference con
 ```bash
 mimicneoai microbial \
   -c microbial.run.yaml \
-  -p mimicneoai/configures/paths.yaml
+  -p mimicneoai/config/paths.yaml
 
 mimicneoai cryptic \
   -c cryptic.run.yaml \
-  -p mimicneoai/configures/paths.yaml
+  -p mimicneoai/config/paths.yaml
 
 mimicneoai mutation-derived \
   -c mutation.run.yaml \
-  -p mimicneoai/configures/paths.yaml
+  -p mimicneoai/config/paths.yaml
 
 mimicneoai mimicry \
   -c mimicry.run.yaml
@@ -100,7 +100,7 @@ Adjust reference paths, sample pairing and resource limits for each run.
 
 ## Binding and Immunogenicity
 
-The default `fast` preset screens peptide–HLA pairs with NetMHCpanEL 4.2 (HLA-I) or NetMHCIIpanEL 4.3 (HLA-II). Pairs with an eluted-ligand percentile rank below 10 proceed to multi-algorithm prediction. The `full` preset omits the initial screen. See the [binding prediction guide](mimicneoai/functions/binding_prediction/README.md) for the predictors and output fields.
+The default `fast` preset screens peptide–HLA pairs with NetMHCpanEL 4.2 (HLA-I) or NetMHCIIpanEL 4.3 (HLA-II). Pairs with an eluted-ligand percentile rank below 10 proceed to multi-algorithm prediction. The `full` preset omits the initial screen. See the [binding prediction guide](docs/binding.md) for the predictors and output fields.
 
 Immunogenicity prediction is optional and disabled by default. The models were trained independently, so scores are interpreted within each antigen source. The cryptic score is the mean positive-class probability across ten models.
 
@@ -119,7 +119,7 @@ For `microbial`, replace `--sidecar` with `--ranked microbial_ranked_source.tsv`
 
 For `mutation-derived`, use `--candidate-peptides prediction_peptides.tsv` and `--expression SAMPLE.genes.results` (tumour RSEM output). If you do not have this file, see [RNA expression quantification](#rna-expression-quantification). Only mutant peptides are prioritised.
 
-The [thresholds](mimicneoai/configures/epitope_tiering.tsv) define High, Moderate and Weak tiers. The `.peptide_hla.tsv` file retains the scoring status for each pair. The `.peptides.tsv` file reports the highest tier per peptide within each HLA class. Candidates that do not qualify for any tier, including those screened out before scoring, are reported as Subthreshold.
+The [thresholds](mimicneoai/config/epitope_tiering.tsv) define High, Moderate and Weak tiers. The `.peptide_hla.tsv` file retains the scoring status for each pair. The `.peptides.tsv` file reports the highest tier per peptide within each HLA class. Candidates that do not qualify for any tier, including those screened out before scoring, are reported as Subthreshold.
 
 ## Optional modules
 
@@ -140,29 +140,36 @@ The command requires `fastp`, `STAR`, `zcat` and `rsem-calculate-expression` on 
 ## Repository Layout
 
 ```text
-mimicneoai/
-├── configures/                    # Workflow and shared path templates
-├── cryptic_pipeline/              # sORF-encoded cryptic antigens
-├── microbial_pipeline/            # Microbial antigens
-├── mutation_derived_pipeline/     # Somatic mutation-derived antigens
-├── mimicry/                        # Cross-source peptide sequence matching
-├── functions/binding_prediction/  # Shared native binding backend
-├── plugins/                       # Optional RNA expression quantification
-├── immunogenicity_prediction/     # Runtime API, models, and benchmarks
-└── example/                       # Small module-level examples
+MimicNeoAI/
+├── docs/                 # Workflow and reference guides
+├── examples/             # Sample inputs and configurations
+├── tests/                # Tests and fixtures
+├── scripts/              # Environment setup
+└── mimicneoai/
+    ├── cli/              # Command dispatch
+    ├── config/           # YAML templates and priority thresholds
+    ├── core/             # Execution, logging and parallel processing
+    ├── pipelines/        # Microbial, cryptic and mutation-derived workflows
+    ├── preprocessing/    # Read preprocessing
+    ├── hla/              # HLA typing
+    ├── binding/          # HLA-binding prediction
+    ├── immunogenicity/   # Inference, training and benchmarks
+    ├── prioritization/   # Candidate tier assignment
+    ├── mimicry/          # Cross-source sequence matching
+    ├── resources/        # Reference data utilities
+    └── plugins/          # Optional tools, including RSEM
 ```
+
+### Updating an existing checkout
+
+The command names and YAML fields are unchanged. Templates now live in `mimicneoai/config/` and the prediction examples in `examples/immunogenicity/`. If you already have model weights or HLA resources under `mimicneoai/immunogenicity_prediction/`, link or copy `models/default/` and `resources/hla_pseudoseq/local/` to the same locations under `mimicneoai/immunogenicity/`. Keep the original files if your own YAML files still refer to them.
 
 ## Testing
 
-Install the `cryptic` extra for tests that read indexed FASTA and BAM files. Run the following suites from the source directory:
+Run the test suite from the repository root with pytest and the `cryptic` and `immunogenicity` extras:
 
 ```bash
-python -m unittest discover -v mimicneoai/cryptic_pipeline/tests
-python -m unittest discover -v mimicneoai/microbial_pipeline/tests
-python -m unittest discover -v mimicneoai/functions/binding_prediction/tests
-python -m unittest discover -v mimicneoai/functions/tests
-python -m unittest discover -v mimicneoai/plugins/tests
-python -m unittest discover -v mimicneoai/mimicry/tests
+python -m pytest tests
 ```
 
 Several end-to-end stages require licensed predictors and large reference bundles, so unit tests do not replace deployment-specific smoke testing.

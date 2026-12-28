@@ -9,6 +9,8 @@ from typing import Any
 
 import yaml
 
+from mimicneoai.config import template_path
+
 from ._engine import run_sequence_mimicry, validate_run_config
 from ._models import MimicryRunConfig, SUPPORTED_SOURCE_PAIRS
 
@@ -72,13 +74,13 @@ def build_parser() -> argparse.ArgumentParser:
             "and optionally assess shared predicted HLA-I binding."
         )
     )
-    parser.add_argument("-c", "--configure", required=True, type=Path)
+    parser.add_argument("-c", "--configure", required=True, type=template_path)
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    manifest = run_sequence_mimicry(load_run_config(args.configure.resolve()))
+    manifest = run_sequence_mimicry(load_run_config(Path(args.configure).resolve()))
     print(
         json.dumps(
             {

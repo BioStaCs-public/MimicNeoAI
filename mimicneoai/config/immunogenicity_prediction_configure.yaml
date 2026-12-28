@@ -1,0 +1,21 @@
+# Immunogenicity prediction config template
+path:
+  input_csv: "/path/to/input_peptide_hla.csv"
+  output_csv: "/path/to/output_predictions.csv"
+  model_path: "mimicneoai/immunogenicity/models/default/microbial/model.pth"
+  hla_source: "netmhc-pseudoseq"
+  # Optional ONNX export path. Leave empty to disable.
+  export_onnx: ""
+
+args:
+  batch_size: 512
+  num_processes: 8
+  verbose: true
+  device: "auto"  # auto | cpu | cuda | cuda:<index>
+  export_onnx_only: false
+  onnx_opset: 17
+
+io:
+  peptide_col: "peptide"
+  hla_col: "hla"
+  score_col: "immunogenicity_score"
