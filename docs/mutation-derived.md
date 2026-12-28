@@ -1,34 +1,14 @@
-# Mutation-Derived Antigen Pipeline
+# Mutation-derived antigen discovery
 
-The mutation-derived pipeline identifies somatic protein-altering events from matched tumor-normal WES, reconstructs event-level mutant and wild-type protein contexts, and predicts HLA binding for mutation-covering peptides.
+## Overview
 
-## Workflow
+The `mutation-derived` workflow compares whole-exome sequencing (WES) data from a tumour and a matched normal sample to identify somatic variants that alter protein sequences. It generates peptides spanning each alteration and predicts which of the patient's HLA alleles may bind them.
 
-```text
-Matched tumor-normal WES FASTQ
-  -> read QC
-  -> BWA alignment, duplicate marking, and BQSR
-  -> Mutect2, Strelka2, and VarDict somatic calling
-  -> caller reconciliation and PASS filtering
-  -> VEP annotation and transcript mismatch filtering
-  -> HLA typing
-  -> event-level MT/WT protein reconstruction
-  -> mutation-covering HLA-I 8-11mer and HLA-II 13-17mer tasks
-  -> native binding prediction
-  -> optional source-specific immunogenicity prediction
-```
-
-The workflow preserves each variant event, transcript consequence, mutant (MT) context, and its matched wild-type (WT) control. Frameshift events retain an explicit WT context control rather than being assigned an artificial position-matched WT epitope.
+The output links each mutant peptide to its variant and transcript. Where possible, the workflow evaluates the corresponding wild-type peptide as a control. Only mutant peptides are candidates for prioritisation.
 
 ## Requirements
 
-Install MimicNeoAI from the repository root:
-
-```bash
-python -m pip install -e .
-```
-
-Configure tool and reference paths in [`config/paths.yaml`](../mimicneoai/config/paths.yaml).
+[Install MimicNeoAI](../README.md#installation) and configure the tools in [`paths.yaml`](../mimicneoai/config/paths.yaml). The native binding workflow still uses pVACtools to reconstruct protein sequences from annotated variants. Selecting the native binding predictors does not remove this dependency.
 
 | Tool | Validated version | Role |
 |---|---:|---|
@@ -37,23 +17,26 @@ Configure tool and reference paths in [`config/paths.yaml`](../mimicneoai/config
 | `samtools` | 1.5 | Alignment processing and indexing |
 | Java | 17 | GATK execution |
 | GATK | 4.6.0.0 | MarkDuplicates, BQSR, and Mutect2 |
-| BCFtools / HTSlib | 1.11+ | VCF normalization, compression, and indexing |
+| BCFtools / HTSlib | 1.11+ | VCF normalisation, compression, and indexing |
 | Manta / Strelka2 | deployment-specific | Somatic calling workflow |
 | VarDict Java and R helpers | deployment-specific | Somatic calling workflow |
 | VEP and plugins | release 110 deployment | Variant consequence annotation |
+| Apptainer | See `paths.yaml` | Run the pVACtools container |
 | pVACtools | 4.2.1 container | Protein source reconstruction and legacy backend |
 | `bowtie2` | 2.4.1 | HLA-HD preprocessing |
 | HLA-HD | 1.7.0 | HLA typing |
-| Native binding predictors | see `paths.yaml` | Peptide-HLA binding prediction |
+| Native binding predictors | see `paths.yaml` | Peptide–HLA binding prediction |
 
-Production use also requires a GRCh38 reference, exome target intervals, known-sites resources, germline population resource, panel of normals, and VEP cache/plugins. See the [database guide](database-and-paths.md).
+Check the [reference data](database-and-paths.md): the GRCh38 genome, known variant sites, a germline population resource, a panel of normals and the VEP cache and plugins.
 
-## Input Layout
+## Input
 
-Each tumor and normal sample has its own FASTQ directory:
+Supply paired-end WES reads from both samples and a BED file listing the regions targeted by the exome capture assay. The matched normal provides a comparison for the patient's tumour. The BED file tells the variant callers which regions to examine.
+
+For `-i reads`, the folder and file names must match the sample IDs:
 
 ```text
-<input_dir>/
+reads/
 ├── Tumor_1/
 │   ├── Tumor_1.R1.fq.gz
 │   └── Tumor_1.R2.fq.gz
@@ -62,31 +45,77 @@ Each tumor and normal sample has its own FASTQ directory:
     └── Normal_1.R2.fq.gz
 ```
 
-The current pipeline requires matched pairs:
+## Quick start
 
-```yaml
-others:
-  tumor_with_matched_normal: true
-
-samples:
-  - Tumor_1,Normal_1
+```bash
+mimicneoai mutation-derived -s Tumor_1 --normal Normal_1 -i reads \
+  --bed targets.bed -o results
 ```
 
-## Configuration
+If the files have different names, [supply their paths directly](cli.md#one-sample-or-pair). For multiple patients, use a [sample sheet](cli.md#multiple-samples) with one row per tumour. If you already have [HLA-HD results](../README.md#reuse-existing-hla-typing), pass them with `--hla-file` to skip HLA typing.
 
-Start from the canonical template:
+## Discovery options
+
+| Option | Default | What it controls |
+|---|---|---|
+| `--bed` | Required for variant calling unless `others.bed_file` is set | Path to the capture intervals for this assay. |
+| `--interval-padding` | 100 | Extend each end of a capture interval by this many bases. Use `0` to keep the original boundaries. |
+| `--min-allele-fraction` | 0.02 | Minimum tumour allele fraction (0.02 means 2%) for Mutect2 filtering and VarDict. This does not set a threshold for the matched normal or for Strelka2. |
+| `--min-base-quality` | 20 | Minimum base quality for Mutect2, on the Phred scale. |
+
+In the default `fast` mode, the workflow screens the mutant peptide first. If it passes, the workflow also evaluates its matched wild-type peptide against the same HLA allele, when such a control exists. Use `--binding-preset full` to omit the initial screen. The full HLA-II panel also includes NNalign. See [prediction options](cli.md#prediction-options) for binding presets, immunogenicity models and device selection.
+
+Add `--immunogenicity` to score mutant and available wild-type peptide–HLA pairs. This requires the [trained model and HLA sequences](immunogenicity.md). The separate [priority tier assignment](../README.md#epitope-prioritisation) also needs tumour RNA expression data, which the WES workflow does not produce.
+
+## Outputs
+
+For the example above, start in `results/Mutation-derived/Tumor_1/07.binding_prediction_mimicneoai/`. Open `04_merged_epitopes/Tumor_1.merged.all_epitopes.tsv` to see binding predictions alongside the variant and transcript for each peptide. If you enabled immunogenicity prediction, step 08 writes `Tumor_1.immunogenicity_annotated.tsv`.
+
+```text
+results/Mutation-derived/Tumor_1/
+├── 00.QC
+├── 01.alignment
+├── 02.markdup
+├── 03.bqsr
+├── 04.variants_calling
+├── 05.annotation
+├── 06.hlatyping
+├── 07.binding_prediction_mimicneoai
+└── 08.immunogenicity_prediction_mimicneoai  # optional
+```
+
+Steps 00–03 check the reads, align them, mark duplicates and recalibrate base qualities. Step 04 reconciles calls from Mutect2, Strelka2 and VarDict. Step 05 annotates variants with VEP and filters transcript mismatches. Step 06 provides the HLA types used for prediction.
+
+### Trace a peptide back to its variant
+
+Within step 07, use these files to follow a variant from protein reconstruction to binding prediction:
+
+| Directory | What to look for |
+|---|---|
+| `01_pvactools_sources/` | `*.protein.flank25.wt_mt.fasta` contains mutant (MT) and wild-type (WT) protein sequences around the variant. `*.source_inputs.manifest.json` records the inputs. |
+| `02_epitope_tasks/` | `epitope_windows.tsv` lists peptides spanning each mutation and the availability of WT controls. Use `prediction_peptides.tsv` from this directory for priority tier assignment. Check `event_qc.tsv` and `excluded_or_failed_events.tsv` if an expected variant is missing. |
+| `03_binding_predictions/` | Results from the individual binding predictors. |
+| `04_merged_epitopes/` | The merged peptide–HLA table used for immunogenicity prediction. |
+
+A `no_window` entry means that the variant could not produce a mutation-spanning peptide of an eligible length (8–11 amino acids for HLA-I or 13–17 for HLA-II). It is not a negative binding prediction.
+
+A frameshift changes the reading frame, so a WT peptide at the same position is not a suitable matched control. For these events, the workflow records the original protein sequence in `02_epitope_tasks/wt_context_controls.tsv` instead of scheduling a matched WT binding prediction.
+
+## Advanced configuration
+
+Copy the workflow template if you want to reuse settings or change which steps run.
 
 ```bash
 cp mimicneoai/config/mutation_derived_configure.yaml mutation.run.yaml
 ```
 
-Review the project paths, resources, target BED, concurrency, and prediction policy:
+Edit the copy, keeping the other template fields. Set `others.bed_file` to the BED for your assay so you can omit `--bed` on subsequent runs.
 
 ```yaml
 path:
-  tmp_dir: /path/to/tmp
-  input_dir: /path/to/fastq
-  output_dir: /path/to/results
+  tmp_dir: /project/tmp
+  input_dir: /project/reads
+  output_dir: /project/results
 
 args:
   thread: 30
@@ -105,38 +134,7 @@ samples:
   - Tumor_1,Normal_1
 ```
 
-`args.thread` is allocated per sample pair. `args.pool_size` pairs can run concurrently, so memory and CPU limits must be evaluated as a product of both settings.
-
-### Resume from Epitope Tasks
-
-When validated event reconstruction and epitope tasks already exist, the workflow can resume directly at binding:
-
-```yaml
-others:
-  binding_prediction_start_from: epitope_tasks
-```
-
-This mode consumes the existing `02_epitope_tasks` contract. It does not infer or repair missing event provenance. Use it only when the task manifest and event-level outputs correspond to the VCF intended for the run.
-
-## Discovery options
-
-For a single tumour–normal pair in the directory layout above:
-
-```bash
-mimicneoai mutation-derived -s Tumor_1 --normal Normal_1 -i reads \
-  --bed targets.bed --interval-padding 100 -o results
-```
-
-| Option | Default | Purpose |
-|---|---|---|
-| `--bed` | Required for variant calling unless set in YAML | Capture target intervals. |
-| `--interval-padding` | 100 | Bases added at each end of a target interval. |
-| `--min-allele-fraction` | 0.02 | Tumour allele fraction for Mutect2 filtering and VarDict. This is not a matched-normal or Strelka2 cutoff. |
-| `--min-base-quality` | 20 | Minimum base quality for Mutect2. |
-
-For shared settings, see [prediction options](cli.md#prediction-options).
-
-## Run
+Run the edited configuration:
 
 ```bash
 mimicneoai mutation-derived \
@@ -144,7 +142,7 @@ mimicneoai mutation-derived \
   -p mimicneoai/config/paths.yaml
 ```
 
-The equivalent module entry point is:
+The equivalent Python module command is:
 
 ```bash
 python -m mimicneoai.pipelines.mutation.pipeline \
@@ -152,55 +150,17 @@ python -m mimicneoai.pipelines.mutation.pipeline \
   -p mimicneoai/config/paths.yaml
 ```
 
-## Outputs
-
-```text
-<output_dir>/Mutation-derived/<tumor_sample>/
-├── 00.QC
-├── 01.alignment
-├── 02.markdup
-├── 03.bqsr
-├── 04.variants_calling
-├── 05.annotation
-├── 06.hlatyping
-├── 07.binding_prediction_mimicneoai
-└── 08.immunogenicity_prediction_mimicneoai
-```
-
-The binding stage is divided into explicit evidence layers:
-
-```text
-07.binding_prediction_mimicneoai/
-├── 01_pvactools_sources
-├── 02_epitope_tasks
-├── 03_binding_predictions
-└── 04_merged_epitopes
-```
-
-Important products include:
-
-- `01_pvactools_sources/*.protein.flank25.wt_mt.fasta`: source MT/WT protein contexts;
-- `01_pvactools_sources/*.source_inputs.manifest.json`: source identities;
-- `02_epitope_tasks/epitope_windows.tsv`: mutation-covering MT windows, matched-WT sequences, and control-evaluation status without counting WT as a mutation candidate;
-- `02_epitope_tasks/event_qc.tsv`: the disposition of each annotated event;
-- `02_epitope_tasks/excluded_or_failed_events.tsv`: explicit no-window and conversion failures;
-- `02_epitope_tasks/wt_context_controls.tsv`: frameshift WT context controls;
-- `04_merged_epitopes/*.merged.all_epitopes.tsv`: peptide-HLA binding results with event metadata.
-
-Events that cannot form a valid mutation-covering 8-11mer or 13-17mer are reported as `no_window`.
-
-## Binding Policy
-
-In the default `fast` workflow, initial screening is based on the mutant (MT) peptide. When an MT peptide passes the screen, its matched wild-type (WT) peptide is evaluated against the same HLA allele.
-
-The default Stage 2 algorithm set comprises MHCflurry, MHCflurryEL, MHCnuggetsI/II, NetMHCpan/NetMHCpanEL, and NetMHCIIpan/NetMHCIIpanEL. NNalign is not part of the packaged `fast` preset. Select `full` for one-stage multi-algorithm prediction, or explicitly select the legacy `pvactools` backend when required for comparison with an older run.
-
-## Immunogenicity
-
-Set `run_immunogenicity_prediction: true` to score MT and matched WT peptide–HLA pairs. Only MT peptides are prioritised. The matched WT peptides serve as controls.
-
-See the [immunogenicity guide](immunogenicity.md) for model and HLA pseudosequence requirements.
+`args.thread` and `args.mem` apply to each pair. With `args.pool_size` greater than one, allow enough CPU and memory for the pairs that run concurrently. To reproduce an older analysis that used the pVACtools binding backend, explicitly select `others.binding_prediction_backend: pvactools`.
 
 ## Resuming an analysis
 
-The workflow checks the recorded inputs, settings and outputs before reusing results. Use a new output directory if the VCF, transcript annotation, reference or binding settings have changed.
+The workflow checks recorded inputs, settings and outputs before reusing them. Use a new output directory if the VCF, transcript annotation, reference data or binding settings have changed.
+
+If step 07 has already reconstructed the proteins and generated the peptide windows, you can reuse those tasks for binding prediction. First check that `02_epitope_tasks/` and its manifest correspond to the intended VCF and the same variant records. Then set:
+
+```yaml
+others:
+  binding_prediction_start_from: epitope_tasks
+```
+
+This changes where the binding step starts. It does not rebuild missing variant records or disable earlier steps in the workflow.

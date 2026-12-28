@@ -2,36 +2,33 @@
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE) [![Python](https://img.shields.io/badge/Python-%3E%3D3.10-3776AB.svg)](pyproject.toml) [![Development status](https://img.shields.io/badge/status-research%20beta-orange.svg)](#project-status)
 
-MimicNeoAI is a unified computational framework for multi-source epitope discovery and molecular mimicry analysis. It integrates the discovery of mutation-derived, microbial and cryptic epitopes from whole-exome and whole-transcriptome sequencing with source-specific immunogenicity modelling and prioritisation.
+MimicNeoAI identifies candidate epitopes from tumour sequencing data. It searches for peptides derived from somatic mutations, microbial proteins and short open reading frames in non-coding or newly assembled transcripts. You can predict HLA binding, score immunogenicity with a model trained for each source and prioritise candidates for further study.
 
-By integrating complementary antigen sources, MimicNeoAI broadens the repertoire of potential immunotherapy targets beyond tumour mutations. It also enables systematic comparison of peptide sequences across antigen sources to identify potential molecular mimics within individual patients.
+To look for potential molecular mimicry, MimicNeoAI compares peptide sequences across antigen sources within the same patient.
 
 ## Project Status
 
-This repository contains the latest MimicNeoAI source code, configuration templates, examples and tests.
-
-For the version used in the study (v0.1.0) and the accompanying analysis scripts, see the [Zenodo software archive](https://doi.org/10.5281/zenodo.25601656). The [study data and trained models](https://doi.org/10.5281/zenodo.22652666) are distributed separately.
+This guide describes the current GitHub version. For the software used in the study (v0.1.0) and the accompanying analysis scripts, see the [Zenodo software archive](https://doi.org/10.5281/zenodo.25601656). The [study data and trained models](https://doi.org/10.5281/zenodo.22652666) are available separately.
 
 ## Workflows
 
-| Workflow | Primary input | Main output | Documentation |
-|---|---|---|---|
-| Microbial antigen | Tumour RNA/WGS FASTQ, optionally paired with matched normal | Matched-normal-depleted microbial peptide Core | [Microbial pipeline](docs/microbial.md) |
-| Cryptic antigen | Matched tumour and normal RNA FASTQs | Expression-, ORF-, mapping-, and junction-supported cryptic peptide Core | [Cryptic pipeline](docs/cryptic.md) |
-| Mutation-derived antigen | Matched tumour–normal WES FASTQ | Event-level mutant peptides with matched-WT controls | [Mutation-derived pipeline](docs/mutation-derived.md) |
-| Immunogenicity prediction | Peptide-HLA table | Source-specific immunogenicity scores and input QC | [Immunogenicity prediction](docs/immunogenicity.md) |
-| Epitope prioritisation | Binding and immunogenicity predictions with source-specific evidence | Priority tier per peptide-HLA pair and per peptide | [Tiering](#epitope-prioritisation) |
-| Molecular mimicry | Quality-controlled HLA-I candidate tables from two or more antigen sources, with optional binding results | Within-patient sequence-similar pairs and predicted mimicry candidates | [Molecular mimicry](docs/mimicry.md) |
+Choose a discovery workflow based on the samples you have. You can run each workflow independently.
 
-The antigen workflows use HLA-I peptides of 8–11 amino acids and HLA-II peptides of 13–17 amino acids in the packaged configuration. The native binding backend is documented separately in the [binding prediction guide](docs/binding.md).
+| Command | What you need | What you get |
+|---|---|---|
+| [`microbial`](docs/microbial.md) | Tumour RNA-seq or whole-genome sequencing, optionally with a matched normal | Candidate peptides from microbial protein matches. With a matched normal, the workflow excludes peptides found in both samples. |
+| [`cryptic`](docs/cryptic.md) | Tumour and matched normal RNA-seq | Candidate peptides from short open reading frames in transcripts with higher expression in the tumour. |
+| [`mutation-derived`](docs/mutation-derived.md) | Tumour and matched normal whole-exome sequencing plus a capture BED file | Peptides spanning somatic mutations, linked to the variant and a wild-type control where available. |
 
-Molecular mimicry analysis is restricted to HLA-I candidates of 8–11 amino acids. A sequence-similar pair is classified as a predicted mimicry candidate only when both peptides are predicted to bind the same HLA-I allele carried by the patient.
+The default workflows assess HLA binding for peptides of 8–11 amino acids (HLA-I) and 13–17 amino acids (HLA-II). What you do next depends on your question:
+
+- **Which candidates are predicted to elicit a T-cell response?** Add `--immunogenicity` to a discovery run. If you already have a peptide–HLA table, use [`immunogenicity-prediction`](docs/immunogenicity.md#command-line-use) without reprocessing sequencing reads.
+- **Which candidates should I test first?** [`tiering`](#epitope-prioritisation) combines binding and immunogenicity predictions with evidence specific to the antigen source. Check the additional inputs before starting a discovery run.
+- **Do peptides from different sources resemble one another?** [`mimicry`](docs/mimicry.md) compares HLA-I candidates of 8–11 amino acids across two or more sources. A sequence-similar pair qualifies as a predicted mimicry candidate only if both peptides are predicted to bind the same HLA-I allele carried by the patient.
 
 ## Installation
 
-MimicNeoAI requires Linux and Python 3.10 or later. The sequencing workflows also require command-line tools and reference databases not installed by `pip`.
-
-For the archived version, extract the source archive and open the directory containing `pyproject.toml`. To work with the development version instead, clone the [GitHub repository](https://github.com/BioStaCs-public/MimicNeoAI).
+Use Linux with Python 3.10 or later. From the directory containing `pyproject.toml` in your [GitHub checkout](https://github.com/BioStaCs-public/MimicNeoAI), run:
 
 ```bash
 python3 -m venv .venv
@@ -42,7 +39,7 @@ python -m pip install -e .
 mimicneoai --help
 ```
 
-Install the extras needed for cryptic coordinate checks and immunogenicity prediction:
+For cryptic coordinate checks and immunogenicity prediction, install the corresponding Python extras:
 
 ```bash
 python -m pip install -e '.[cryptic,immunogenicity]'
@@ -52,106 +49,113 @@ PyTorch must match the host CPU or CUDA runtime. For isolated CPU and CUDA 11.8 
 
 ## References and External Software
 
-Each workflow calls established third-party tools such as `fastp`, `samtools`, HLA-HD, GATK, VEP, STAR, Salmon, NetMHCpan, NetMHCIIpan, MHCflurry, and MHCnuggets. The [workflow guides](#workflows) list the tools required for each analysis.
+Installing the Python package does not install external programs, reference databases or trained models. Check the requirements for [microbial](docs/microbial.md#requirements), [cryptic](docs/cryptic.md#requirements) or [mutation-derived](docs/mutation-derived.md#requirements) discovery. Set the paths for your installation in [`paths.yaml`](mimicneoai/config/paths.yaml).
 
-The optional database helper downloads the MimicNeoAI reference bundle:
+Relative paths in this file start at the directory containing the YAML. For example, the default configuration expects the binding predictor directories alongside the MimicNeoAI repository. Executable names without a directory, such as `bcftools`, are looked up on `PATH`.
 
-```bash
-mimicneoai download_database --target-dir /path/to/MimicNeoAI_database
-```
-
-Review the [database and path guide](docs/database-and-paths.md) before running an analysis. Some external predictors, HLA pseudosequence files, reference datasets, and model payloads have their own licences or access terms and are therefore not distributed in this Git repository.
-
-For the study models, use `--hla-source netmhc-pseudoseq` and the [HLA pseudosequence setup instructions](mimicneoai/immunogenicity/resources/hla_pseudoseq/README.md). For full-length HLA sequences, download `hla_prot.fasta` from [IPD-IMGT/HLA](https://www.ebi.ac.uk/ipd/imgt/hla/download/) and pass `--hla-source fasta --hla-fasta /path/to/hla_prot.fasta` when training.
+The [database guide](docs/database-and-paths.md) describes the reference layout, the optional `download_database` command and resources you need to obtain separately. If you plan to score immunogenicity, also configure the [trained models](mimicneoai/immunogenicity/models/README.md) and [HLA pseudosequences](mimicneoai/immunogenicity/resources/hla_pseudoseq/README.md).
 
 ## Quick Start
 
-Check `mimicneoai/config/paths.yaml` before running a workflow. Relative paths start at the directory containing the YAML file. By default, the binding predictor directories sit alongside the MimicNeoAI repository. Executable names without a directory, such as `bcftools`, are looked up on `PATH`.
-
 ### Run from FASTQ files
 
-Once the tools and references are configured, the three discovery workflows can take paired-end FASTQ files directly. The original filenames do not need to match the sample ID.
+Choose **one** of the examples below and replace the example paths with your files. `-1` and `-2` are the paired-end reads from the same sample. A matched normal is a separate sample with its own two files. When you supply paths directly, the filenames do not need to match the sample ID.
 
-The `cryptic` and `mutation-derived` commands require a matched normal for each tumour. Only `microbial` accepts a tumour without a matched normal. Run `mimicneoai <command> --help` for workflow-specific options and examples.
+**Microbial discovery from tumour RNA alone.** No matched normal is available in this example, so the results have not been filtered against normal tissue from this patient.
 
 ```bash
 mimicneoai microbial -s T1 -1 T1_R1.fastq.gz -2 T1_R2.fastq.gz -o results -t 16
+```
 
-mimicneoai mutation-derived \
+**Cryptic discovery from matched RNA-seq samples.** The workflow compares expression in tumour `T1` and normal `N1`.
+
+```bash
+mimicneoai cryptic \
   -s T1 -1 T1_R1.fastq.gz -2 T1_R2.fastq.gz \
   --normal N1 --normal-r1 N1_R1.fastq.gz --normal-r2 N1_R2.fastq.gz \
-  --bed targets.bed -o results -t 16
-
-mimicneoai cryptic --sample-sheet pairs.tsv -o results -t 16 -j 3
+  -o results -t 16
 ```
 
-Use `-t` for threads per sample and `-j` for concurrent samples or pairs. To reuse an existing directory layout, replace the FASTQ arguments with `-i reads`, keeping the sample IDs. See [Sample input and configuration](docs/cli.md) for the TSV format and how to override a workflow YAML.
-
-### Run from a workflow YAML
-
-To customise individual stages or reuse an existing workflow, copy a configuration and replace the example paths and sample names:
+**Mutation-derived discovery from matched exomes.** Supply the BED file for the regions targeted by the capture assay.
 
 ```bash
-cp mimicneoai/config/microbial_configure.yaml microbial.run.yaml
-cp mimicneoai/config/cryptic_configure.yaml cryptic.run.yaml
-cp mimicneoai/config/mutation_derived_configure.yaml mutation.run.yaml
-cp mimicneoai/config/mimicry_configure.yaml mimicry.run.yaml
-```
-
-Run a workflow with its analysis configuration and the shared tool/reference configuration:
-
-```bash
-mimicneoai microbial \
-  -c microbial.run.yaml \
-  -p mimicneoai/config/paths.yaml
-
-mimicneoai cryptic \
-  -c cryptic.run.yaml \
-  -p mimicneoai/config/paths.yaml
-
 mimicneoai mutation-derived \
-  -c mutation.run.yaml \
-  -p mimicneoai/config/paths.yaml
-
-mimicneoai mimicry \
-  -c mimicry.run.yaml
+  -s T1 -1 T1_WES_R1.fastq.gz -2 T1_WES_R2.fastq.gz \
+  --normal N1 --normal-r1 N1_WES_R1.fastq.gz --normal-r2 N1_WES_R2.fastq.gz \
+  --bed targets.bed -o results -t 16
 ```
 
-Command-line options override the corresponding YAML settings for that run only. For example, `mimicneoai microbial -c microbial.run.yaml -t 16 -j 2` keeps the samples in the YAML and changes the thread and job counts.
+For these examples, look under [`results/Microbial/T1/`](docs/microbial.md#outputs), [`results/Cryptic/T1/`](docs/cryptic.md#outputs) or [`results/Mutation-derived/T1/`](docs/mutation-derived.md#outputs). The linked guides identify the candidate tables and prediction files. To see the options for any workflow, append `--help` to the command name, for example `mimicneoai cryptic --help`.
+
+If you already group reads in [directories named after sample IDs](docs/cli.md#one-sample-or-pair), use `-i reads` instead of individual FASTQ paths. For several patients, create a [sample sheet](docs/cli.md#multiple-samples). The following example runs up to three tumour–normal pairs at once, with 16 threads per job:
+
+```bash
+mimicneoai cryptic --sample-sheet samples.tsv -o results -t 16 -j 3
+```
 
 ### Reuse existing HLA typing
 
-The microbial, cryptic and mutation-derived workflows accept the same HLA-HD final result file. For a single sample or tumour–normal pair, pass the file directly. For multiple samples, use `{sample}` in the path. For example, the pair `T1,N1` uses `typing/T1_final.result.txt`.
+If you have an HLA-HD final result file for the patient, supply it with `--hla-file`. The workflow checks the file, copies it into the usual result directory and skips HLA-HD. For multiple patients, use `{sample}` in the path. For example, the pair `T1,N1` uses `typing/T1_final.result.txt`.
 
 ```bash
-mimicneoai microbial -c microbial.run.yaml --hla-file typing/T1_final.result.txt
-mimicneoai cryptic -c cryptic.run.yaml --hla-file 'typing/{sample}_final.result.txt'
+mimicneoai cryptic --sample-sheet samples.tsv -o results \
+  --hla-file 'typing/{sample}_final.result.txt'
 ```
 
-Alternatively, set `path.hla_file` in the workflow YAML, relative to that file. The command-line option takes precedence and resolves relative paths from the current directory. Each workflow checks the supplied files, copies them into its usual output layout and skips HLA-HD. An existing result with different contents stops the run. Without either option, the original typing switch applies.
+An existing result with different contents stops the run. Without a supplied file, the workflow uses its HLA typing settings.
 
 ## Binding and Immunogenicity
 
-The default `fast` preset screens peptide–HLA pairs with NetMHCpanEL 4.2 (HLA-I) or NetMHCIIpanEL 4.3 (HLA-II). Pairs with an eluted-ligand percentile rank below 10 proceed to multi-algorithm prediction. The `full` preset omits the initial screen. See the [binding prediction guide](docs/binding.md) for the predictors and output fields.
+The default `fast` preset uses NetMHCpanEL 4.2 (HLA-I) or NetMHCIIpanEL 4.3 (HLA-II) to screen peptide–HLA pairs. Only pairs with an eluted-ligand percentile rank below 10 proceed to the panel of predictors. This reduces the number of predictions required. Choose `--binding-preset full` to run the full panel without the initial screen. See the [binding guide](docs/binding.md) for the predictors in each panel.
 
-Add `--immunogenicity` to score candidates after binding prediction. This step is off by default. The models were trained independently, so scores are interpreted within each antigen source. The cryptic score is the mean positive-class probability across ten models. See [prediction options](docs/cli.md#prediction-options) for model, device and worker settings.
+Add `--immunogenicity` to score eligible pairs after binding prediction. Scoring is off by default. Compare scores within each antigen source because the models were trained independently. The cryptic score is the mean predicted probability across ten models. See [prediction options](docs/cli.md#prediction-options) for model, device and worker settings.
 
 ## Epitope prioritisation
 
-Run `mimicneoai tiering` on one sample and antigen source at a time. Use the merged binding table in its original row order and the matching annotated immunogenicity output. For example:
+`mimicneoai tiering` is a separate command. Run it for one tumour and one antigen source at a time. It uses the merged binding table in its original row order, the matching annotated immunogenicity table and the source-specific evidence below.
+
+| Source | Additional evidence needed before you run `tiering` |
+|---|---|
+| [Microbial](docs/microbial.md#paired-filtering-and-candidate-selection) | Paired analysis with `candidate_selection.mode: ranked_cap` writes `microbial_ranked_source.tsv` and `microbial_peptide_selection_evidence.tsv` in step 06b. Supply these with `--ranked` and `--selection`, plus the PathSeq scores file with `--pathseq`. |
+| [Cryptic](docs/cryptic.md#external-normal-tissue-checks) | Step 08c writes `cryptic_final_peptide_parent_sidecar.tsv`, which links peptides to their source transcripts and expression measurements. This step is off by default. Supply the table with `--sidecar`. |
+| [Mutation-derived](docs/mutation-derived.md#outputs) | Use `--candidate-peptides` for `02_epitope_tasks/prediction_peptides.tsv` and `--expression` for the tumour RSEM `genes.results` file. If you have tumour RNA-seq reads but no expression table, see [RNA expression quantification](#rna-expression-quantification). |
+
+For example, after a cryptic run with external normal tissue checks and immunogenicity prediction enabled, run the following from the tumour's result directory:
 
 ```bash
-mimicneoai tiering -s SAMPLE --antigen-class cryptic \
-  --binding SAMPLE.merged.all_epitopes.tsv \
-  --annotated SAMPLE.immunogenicity_annotated.tsv \
-  --sidecar cryptic_final_peptide_parent_sidecar.tsv -o tiers
+mimicneoai tiering -s T1 --antigen-class cryptic \
+  --binding 09-hla_binding_pred_mimicneoai/combined/T1.merged.all_epitopes.tsv \
+  --annotated 10-immunogenicity_prediction_mimicneoai/T1.immunogenicity_annotated.tsv \
+  --sidecar 08c-external_normal_qc/cryptic_final_peptide_parent_sidecar.tsv -o tiers
 ```
 
-For `microbial`, replace `--sidecar` with `--ranked microbial_ranked_source.tsv`, `--selection microbial_peptide_selection_evidence.tsv` and `--pathseq` followed by the PathSeq scores file. The cohort analysis used PathSeq abundance. For the separate TCR repertoire analysis (Fig. 6), use `--fragment-support` instead of `--pathseq FILE` and add `--classical-hla-i-only`. This uses tumour fragment counts per million and restricts class I predictions to HLA-A, -B and -C.
+Open `tiers/T1.cryptic.peptides.tsv` for the highest tier assigned to each peptide within each HLA class. To examine the evidence for individual peptide–HLA pairs, use `tiers/T1.cryptic.peptide_hla.tsv`. The [thresholds](mimicneoai/config/epitope_tiering.tsv) define High, Moderate and Weak tiers. Subthreshold includes candidates that did not meet the criteria and those screened out before scoring.
 
-For `mutation-derived`, use `--candidate-peptides prediction_peptides.tsv` and `--expression SAMPLE.genes.results` (tumour RSEM output). If you do not have this file, see [RNA expression quantification](#rna-expression-quantification). Only mutant peptides are prioritised.
+For the microbial cohort analysis in the study, abundance came from PathSeq. To reproduce the separate TCR repertoire analysis (Fig. 6), replace `--pathseq FILE` with `--fragment-support` and add `--classical-hla-i-only`. This uses tumour fragment counts per million and restricts class I predictions to HLA-A, -B and -C.
 
-The [thresholds](mimicneoai/config/epitope_tiering.tsv) define High, Moderate and Weak tiers. The `.peptide_hla.tsv` file retains the scoring status for each pair. The `.peptides.tsv` file reports the highest tier per peptide within each HLA class. Candidates that do not qualify for any tier, including those screened out before scoring, are reported as Subthreshold.
+## Advanced configuration
+
+### Run from a workflow YAML
+
+Use `-c` for samples and analysis settings and `-p` for shared tool and reference paths. Copy the template for your workflow, then replace the example sample IDs and paths. For example:
+
+```bash
+cp mimicneoai/config/cryptic_configure.yaml cryptic.run.yaml
+```
+
+After editing the copy, run:
+
+```bash
+mimicneoai cryptic -c cryptic.run.yaml -p mimicneoai/config/paths.yaml -t 16 -j 2
+```
+
+This keeps the samples in the YAML and overrides the thread and job counts for this run only. Supplying `-s` or `--sample-sheet` replaces the sample list. For HLA-HD results, `--hla-file` overrides `path.hla_file` in the workflow YAML. See [configuration and path resolution](docs/cli.md#configuration).
+
+Other templates: [microbial](mimicneoai/config/microbial_configure.yaml), [mutation-derived](mimicneoai/config/mutation_derived_configure.yaml) and [molecular mimicry](mimicneoai/config/mimicry_configure.yaml).
+
+### HLA sequences for model training
+
+The study models use NetMHC pseudosequences (`--hla-source netmhc-pseudoseq`). If you are training a model with full-length HLA sequences instead, obtain `hla_prot.fasta` from [IPD-IMGT/HLA](https://www.ebi.ac.uk/ipd/imgt/hla/download/) and pass `--hla-source fasta --hla-fasta /path/to/hla_prot.fasta` to the training command.
 
 ## Optional modules
 
@@ -194,7 +198,7 @@ MimicNeoAI/
 
 ### Updating an existing checkout
 
-The command names and YAML fields are unchanged. Templates now live in `mimicneoai/config/` and the prediction examples in `examples/immunogenicity/`. If you already have model weights or HLA resources under `mimicneoai/immunogenicity_prediction/`, link or copy `models/default/` and `resources/hla_pseudoseq/local/` to the same locations under `mimicneoai/immunogenicity/`. Keep the original files if your own YAML files still refer to them.
+Existing command names and YAML fields are unchanged. The cryptic workflow now requires a matched normal for every tumour, including runs from older YAML files. Templates now live in `mimicneoai/config/` and the prediction examples in `examples/immunogenicity/`. If you already have model weights or HLA resources under `mimicneoai/immunogenicity_prediction/`, link or copy `models/default/` and `resources/hla_pseudoseq/local/` to the same locations under `mimicneoai/immunogenicity/`. Keep the original files if your own YAML files still refer to them.
 
 ## Testing
 

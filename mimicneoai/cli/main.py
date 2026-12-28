@@ -60,20 +60,24 @@ def _run_rsem(rest: List[str]) -> int:
 def main(argv: List[str] | None = None) -> int:
     argv = argv if argv is not None else sys.argv[1:]
 
-    parser = argparse.ArgumentParser(prog="mimicneoai", description="MimicNeoAI unified CLI")
-    subparsers = parser.add_subparsers(dest="command", required=True)
+    parser = argparse.ArgumentParser(
+        prog="mimicneoai",
+        description="Discover candidate epitopes from sequencing data or score peptide–HLA pairs.",
+        epilog="For input requirements and examples, try mimicneoai cryptic --help.",
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True, title="commands", metavar="COMMAND")
 
     # 注意：这里不再为各子命令添加 "rest = REMAINDER"
     subparsers.add_parser("download_database", help="Download and extract the reference database")
-    subparsers.add_parser("cryptic",            help="Run the cryptic pipeline", add_help=False)
-    subparsers.add_parser("microbial",          help="Run the microbial pipeline", add_help=False)
-    subparsers.add_parser("mutation-derived",   help="Run the mutation-derived pipeline", add_help=False)
-    subparsers.add_parser("immunogenicity-prediction", help="Run immunogenicity prediction subtool")
-    subparsers.add_parser("tiering", help="Assign priority tiers to epitope candidates", add_help=False)
-    subparsers.add_parser("rsem", help="Quantify tumour RNA expression with STAR and RSEM (optional)", add_help=False)
+    subparsers.add_parser("cryptic",            help="Find cryptic peptides in matched tumour and normal RNA", add_help=False)
+    subparsers.add_parser("microbial",          help="Find microbial peptides (matched normal optional)", add_help=False)
+    subparsers.add_parser("mutation-derived",   help="Find mutant peptides in tumour and normal exomes", add_help=False)
+    subparsers.add_parser("immunogenicity-prediction", help="Score an existing peptide–HLA table")
+    subparsers.add_parser("tiering", help="Prioritise candidates for one sample and source", add_help=False)
+    subparsers.add_parser("rsem", help="Quantify tumour RNA expression with STAR and RSEM", add_help=False)
     subparsers.add_parser(
         "mimicry",
-        help="Find cross-source sequence mimicry candidates",
+        help="Compare peptides across sources within a patient",
         add_help=False,
     )
 
