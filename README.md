@@ -8,6 +8,8 @@ To look for potential molecular mimicry, MimicNeoAI compares peptide sequences a
 
 ## Project Status
 
+Read the [online documentation](https://taochen-code.github.io/MimicNeoAI/) for installation instructions, workflow guides and the command reference.
+
 This guide describes the current GitHub version. For the software used in the study (v0.1.0) and the accompanying analysis scripts, see the [Zenodo software archive](https://doi.org/10.5281/zenodo.25601656). The [study data and trained models](https://doi.org/10.5281/zenodo.22652666) are available separately.
 
 ## Workflows
@@ -209,6 +211,18 @@ python -m pytest tests
 ```
 
 Several end-to-end stages require licensed predictors and large reference bundles, so unit tests do not replace deployment-specific smoke testing.
+
+### Preview documentation locally
+
+From the repository root, use a separate Python environment for the documentation. Building the site does not require the analysis software or reference datasets.
+
+```bash
+python -m pip install zensical==0.1.8
+python scripts/build_docs.py
+python -m http.server 8000 --bind 127.0.0.1 --directory build
+```
+
+Open [the local preview](http://127.0.0.1:8000/MimicNeoAI/). Edit the Markdown files in `docs/` or the corresponding README sections, then rebuild to see changes. The command reference is generated from the discovery CLI.
 
 ## Citation
 
