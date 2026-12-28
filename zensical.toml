@@ -9,28 +9,28 @@ extra_css = ["assets/site.css"]
 
 nav = [
   { "Home" = "index.md" },
-  { "Get started" = [
+  { "Download" = [
     { "Installation" = "installation.md" },
     { "Tools and databases" = "database-and-paths.md" },
-    { "Quick start" = "quick-start.md" },
-    { "Samples and configuration" = "cli.md" },
+    { "Downloads and citation" = "resources.md" },
   ] },
   { "Workflows" = [
+    { "Quick start" = "quick-start.md" },
     { "Microbial" = "microbial.md" },
     { "Cryptic" = "cryptic.md" },
     { "Mutation-derived" = "mutation-derived.md" },
-  ] },
-  { "Analysis" = [
     { "HLA binding" = "binding.md" },
     { "Immunogenicity" = "immunogenicity.md" },
     { "Epitope prioritisation" = "tiering.md" },
     { "Molecular mimicry" = "mimicry.md" },
+  ] },
+  { "Documentation" = [
+    { "Command reference" = "commands.md" },
+    { "Samples and configuration" = "cli.md" },
     { "RNA quantification" = "rsem.md" },
   ] },
-  { "Reference" = [
-    { "Command reference" = "commands.md" },
+  { "Support" = [
     { "Troubleshooting" = "troubleshooting.md" },
-    { "Downloads and citation" = "resources.md" },
   ] },
 ]
 

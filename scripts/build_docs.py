@@ -31,8 +31,9 @@ def readme_pages():
     install = section("## Installation", "## Quick Start")
     install = (
         "# Installation\n\nUse Linux with Python 3.10 or later. "
-        "If you already have the source code, open the directory containing `pyproject.toml` "
-        "and skip the first command block. Otherwise, clone the development version:\n\n"
+        f"[Download the source code (ZIP)]({URL}/archive/refs/heads/main.zip), "
+        "extract it and open the directory containing `pyproject.toml`. "
+        "Alternatively, clone the repository with Git:\n\n"
         f"```bash\ngit clone {URL}.git\ncd {NAME}\n```\n\n"
         "Create a virtual environment and check that the command is available:\n\n"
         + install[install.index("```bash"):]
@@ -61,6 +62,7 @@ def command_reference():
 
 
 def website_links(text):
+    text = text.replace("__REPO__", URL)
     # A GitHub README anchor may point to a dedicated page on the website.
     for anchor, page in {
         "installation": "installation.md",
