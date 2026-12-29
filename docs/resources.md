@@ -5,6 +5,7 @@ For a new analysis, start with the [installation guide](../README.md#installatio
 | Resource | What it contains |
 |---|---|
 | [Python package on PyPI](https://pypi.org/project/mimicneoai/) | Install the command-line tools with `pip install mimicneoai` in a Python 3.10+ environment on Linux. |
+| [Conda package on Bioconda](https://anaconda.org/bioconda/mimicneoai) | [Create a Conda environment](installation.md#install-with-conda) with MimicNeoAI and `pysam`. |
 | [Linux x86_64 bundle · v0.2.0-beta](https://github.com/BioStaCs-public/MimicNeoAI/releases/tag/v0.2.0-beta) | Look for the `.tar.xz` archive and `SHA256SUMS` under **Assets**. Includes Python and CPU dependencies. |
 | [Development version](../) | Source code, configuration templates, tests and examples. Choose this for development or a custom Python environment. |
 | [Study software · v0.1.0](https://doi.org/10.5281/zenodo.25601656) | Archived software and the additional scripts used to reproduce the study analyses. |
@@ -18,7 +19,7 @@ If you used the study software, cite its versioned record:
 
 > Chen, T. MimicNeoAI is an integrated framework for multi-source epitope discovery and molecular mimicry analysis. Version 0.1.0. Zenodo. [doi:10.5281/zenodo.25601656](https://doi.org/10.5281/zenodo.25601656).
 
-For a pip installation or the Linux bundle, record the version shown by `mimicneoai --version`. For a development checkout, also record the Git commit from the repository root:
+Record the version shown by `mimicneoai --version`. For a development checkout, also record the Git commit from the repository root:
 
 ```bash
 git rev-parse HEAD

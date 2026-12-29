@@ -21,6 +21,7 @@ hide:
   <section>
     <h2>Get started</h2>
     <a href="installation/#install-with-pip">Install with pip</a>
+    <a href="installation/#install-with-conda">Install with Conda</a>
     <a href="database-and-paths/">Set up tools and databases</a>
     <a href="cli/">Prepare sample inputs</a>
     <a href="database-and-paths/#preflight-checklist">Check your setup</a>
@@ -49,6 +50,7 @@ hide:
 <div class="mn-version">
   <a href="https://pypi.org/project/mimicneoai/"><img src="https://img.shields.io/pypi/v/mimicneoai?label=PyPI&amp;color=0061c8" alt="MimicNeoAI version on PyPI" height="20"></a>
   <code>pip install mimicneoai</code>
+  <a href="https://anaconda.org/bioconda/mimicneoai"><img src="https://img.shields.io/conda/v/bioconda/mimicneoai?label=Bioconda&amp;color=0061c8" alt="MimicNeoAI version on Bioconda" height="20"></a>
   <a href="__REPO__">Source code</a>
   <a href="https://doi.org/10.5281/zenodo.25601656">Study version (v0.1.0)</a>
 </div>

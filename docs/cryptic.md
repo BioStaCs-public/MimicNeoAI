@@ -8,7 +8,7 @@ The workflow derives candidate peptides from the retained sORFs and checks their
 
 ## Requirements
 
-The [Linux bundle](../README.md#installation) includes `pysam` for genomic coordinate checks. If you installed from PyPI, run `pip install 'mimicneoai[cryptic]'` in the same environment. For a source installation, run this from the repository root:
+The [Linux bundle](../README.md#installation) and the [Bioconda package](https://anaconda.org/bioconda/mimicneoai) include `pysam` for genomic coordinate checks. If you installed from PyPI, run `pip install 'mimicneoai[cryptic]'` in the same environment. For a source installation, run this from the repository root:
 
 ```bash
 python -m pip install -e '.[cryptic]'
