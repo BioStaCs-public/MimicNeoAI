@@ -20,7 +20,7 @@ hide:
 <nav class="mn-directory" aria-label="Documentation directory">
   <section>
     <h2>Get started</h2>
-    <a href="installation/">Linux bundle or source code</a>
+    <a href="installation/#install-with-pip">Install with pip</a>
     <a href="database-and-paths/">Set up tools and databases</a>
     <a href="cli/">Prepare sample inputs</a>
     <a href="database-and-paths/#preflight-checklist">Check your setup</a>
@@ -46,5 +46,10 @@ hide:
     <a href="resources/">Downloads and citation</a>
   </section>
 </nav>
-<p class="mn-version">MimicNeoAI v0.2.0-beta · <a href="__REPO__">Source code</a> · <a href="https://doi.org/10.5281/zenodo.25601656">Study version (v0.1.0)</a></p>
+<div class="mn-version">
+  <a href="https://pypi.org/project/mimicneoai/"><img src="https://img.shields.io/pypi/v/mimicneoai?label=PyPI&amp;color=0061c8" alt="MimicNeoAI version on PyPI" height="20"></a>
+  <code>pip install mimicneoai</code>
+  <a href="__REPO__">Source code</a>
+  <a href="https://doi.org/10.5281/zenodo.25601656">Study version (v0.1.0)</a>
+</div>
 </div>

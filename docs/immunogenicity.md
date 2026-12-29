@@ -14,7 +14,7 @@ The models use 34-residue HLA pseudosequences and 25 peptide physicochemical fea
 
 ## Runtime Environment
 
-The [Linux bundle](../README.md#installation) includes CPU-only PyTorch. For a pip installation, choose the `immunogenicity` extra in the [installation guide](../README.md#installation). For a source installation, run this from the repository root:
+The [Linux bundle](../README.md#installation) includes CPU-only PyTorch. If you installed from PyPI, run `pip install 'mimicneoai[immunogenicity]'` in the same environment. For a source installation, run this from the repository root:
 
 ```bash
 python -m pip install -e '.[immunogenicity]'
@@ -98,7 +98,13 @@ Pairs without a matching HLA pseudosequence are not scored. Check `immunogenicit
 
 ## Command-Line Use
 
-With the Linux bundle, copy `config/immunogenicity_prediction_configure.yaml` into your project. Set the input, output and model paths, then run:
+With the Linux bundle, copy `config/immunogenicity_prediction_configure.yaml` into your project. For a pip installation, copy the same template from your active Python environment:
+
+```bash
+cp -i "$(python -c 'from importlib.resources import files; print(files("mimicneoai.config") / "immunogenicity_prediction_configure.yaml")')" .
+```
+
+Set the input, output and model paths, then run:
 
 ```bash
 mimicneoai immunogenicity-prediction -c immunogenicity_prediction_configure.yaml
