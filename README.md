@@ -52,6 +52,25 @@ The checksum should report `OK` and the version should read `mimicneoai 0.2.0-be
 
 The CPU bundle was tested on Ubuntu 22.04 and 24.04, Debian 12 and Rocky Linux 8 and 9.
 
+### Install with pip
+
+The Python package for the GitHub release `v0.2.0-beta` is version `0.2.0b0`. If this version is not yet listed on [PyPI](https://pypi.org/project/mimicneoai/), use the Linux bundle or install from source below.
+
+On Linux with Python 3.10 or later, activate a virtual environment and run:
+
+```bash
+python -m pip install mimicneoai==0.2.0b0
+mimicneoai --version
+```
+
+For cryptic coordinate checks, add the `cryptic` extra. For immunogenicity prediction, add `immunogenicity`. To install both:
+
+```bash
+python -m pip install 'mimicneoai[cryptic,immunogenicity]==0.2.0b0'
+```
+
+See [tools and databases](docs/database-and-paths.md) to copy the installed configuration template and set the paths to your external tools and reference files.
+
 ### Install from source
 
 Choose this option to work with the latest code or use your own Python environment. On Linux with Python 3.10 or later, [download the source ZIP](https://github.com/BioStaCs-public/MimicNeoAI/archive/refs/heads/main.zip) and extract it, or clone the repository:
