@@ -5,8 +5,8 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "mimicneoai"
 dynamic = ["version"]
-description = "MimicNeoAI: An integrated pipeline for identifying microbial, cryptic, and mutation-derived epitopes with molecular mimicry analysis in cancer immunotherapy"
-readme = "README.md"
+description = "Discover and prioritise cryptic, microbial and mutation-derived epitopes and assess potential molecular mimicry."
+readme = "docs/pypi.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
 authors = [{ name = "Tao Chen" }]
@@ -36,9 +36,11 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/BioStaCs-public/MimicNeoAI/"
+Homepage = "https://biostacs-public.github.io/MimicNeoAI/"
+Source = "https://github.com/BioStaCs-public/MimicNeoAI"
 Issues = "https://github.com/BioStaCs-public/MimicNeoAI/issues"
-Documentation = "https://biostacs-public.github.io/MimicNeoAI/"
+Documentation = "https://biostacs-public.github.io/MimicNeoAI/installation/"
+Releases = "https://github.com/BioStaCs-public/MimicNeoAI/releases"
 
 # Console entry points (installed as shell commands)
 [project.scripts]

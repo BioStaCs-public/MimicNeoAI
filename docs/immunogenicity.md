@@ -14,13 +14,21 @@ The models use 34-residue HLA pseudosequences and 25 peptide physicochemical fea
 
 ## Runtime Environment
 
-The [Linux bundle](../README.md#installation) includes the CPU runtime. Go straight to [Runtime assets](#runtime-assets) to configure the models and HLA sequences. For a source installation, run this from the repository root:
+The [Linux bundle](../README.md#installation) includes CPU-only PyTorch. For a pip installation, choose the `immunogenicity` extra in the [installation guide](../README.md#installation). For a source installation, run this from the repository root:
 
 ```bash
 python -m pip install -e '.[immunogenicity]'
 ```
 
-PyTorch must be compatible with the deployment's CPU or CUDA runtime. To avoid coupling the sequencing environment to a particular PyTorch build, the helper script can create a dedicated interpreter:
+For all three installations, make sure `Rscript` is on your `PATH` and install the R package used to calculate peptide features:
+
+```bash
+Rscript -e 'install.packages("Peptides", repos="https://cloud.r-project.org")'
+```
+
+Next, [configure the models and HLA sequences](#runtime-assets).
+
+PyTorch must be compatible with the deployment's CPU or CUDA runtime. For a source installation, the helper script can create a dedicated interpreter:
 
 ```bash
 # CUDA 11.8 runtime

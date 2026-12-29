@@ -6,7 +6,15 @@ All three discovery workflows read tool and reference locations from `paths.yaml
 cp -i mimicneoai-0.2.0-beta-linux-x86_64/config/paths.yaml ./paths.yaml
 ```
 
-For a source installation, copy `mimicneoai/config/paths.yaml` from the checkout instead. Set the paths for [cryptic](cryptic.md#requirements), [microbial](microbial.md#requirements) or [mutation-derived](mutation-derived.md#requirements) discovery. Pass the edited file with `-p paths.yaml`. Without `-p`, MimicNeoAI reads its packaged defaults, not your local copy.
+If you installed with pip, activate the same Python environment and copy the template from the installed package:
+
+```bash
+cp -i "$(python -c 'from importlib.resources import files; print(files("mimicneoai.config") / "paths.yaml")')" ./paths.yaml
+```
+
+For a source installation, copy `mimicneoai/config/paths.yaml` from the checkout instead.
+
+Set the paths for [cryptic](cryptic.md#requirements), [microbial](microbial.md#requirements) or [mutation-derived](mutation-derived.md#requirements) discovery. Pass the edited file with `-p paths.yaml`. Without `-p`, MimicNeoAI reads its packaged defaults, not your local copy.
 
 ## Reference files
 
