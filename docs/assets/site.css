@@ -212,12 +212,26 @@ body[data-md-color-scheme="slate"][data-md-color-primary] {
   margin: .24em .5rem 0 0;
   background: var(--mn-source);
 }
-.mn-home .mn-version { color: var(--mn-muted); font-size: .73rem; margin: 0; }
+.mn-version {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .45rem .8rem;
+  font-size: .73rem;
+}
+.mn-version img { display: block; height: 20px; }
+.mn-version code { user-select: all; }
 
 @media (max-width: 61.99em) {
   .mn-directory { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 45em) {
+  /* Keep install commands clear of the copy button on narrow screens. */
+  .md-typeset #install-with-pip ~ .language-bash pre > code {
+    padding-inline-end: 2.1rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
   .mn-directory { font-size: .7rem; column-gap: .6rem; }
   .mn-directory h2 { font-size: .8rem; }
   .mn-directory a { padding-block: .32rem; }

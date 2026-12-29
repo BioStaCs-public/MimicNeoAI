@@ -1,6 +1,6 @@
 # <img src="docs/assets/mark.svg" width="36" height="36" align="top" alt=""> MimicNeoAI
 
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE) [![Python](https://img.shields.io/badge/Python-%3E%3D3.10-3776AB.svg)](pyproject.toml) [![Development status](https://img.shields.io/badge/status-research%20beta-orange.svg)](#project-status) [![User guide](https://img.shields.io/badge/docs-user%20guide-0061c8.svg)](https://biostacs-public.github.io/MimicNeoAI/) [![GitHub stars for BioStaCs-public/MimicNeoAI](https://img.shields.io/github/stars/BioStaCs-public/MimicNeoAI?style=flat&logo=github&label=stars)](https://github.com/BioStaCs-public/MimicNeoAI/stargazers) [![Software DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25601656-1682b6.svg)](https://doi.org/10.5281/zenodo.25601656)
+[![PyPI version](https://img.shields.io/pypi/v/mimicneoai?label=PyPI&color=0061c8)](https://pypi.org/project/mimicneoai/) [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE) [![Python](https://img.shields.io/badge/Python-%3E%3D3.10-3776AB.svg)](pyproject.toml) [![Development status](https://img.shields.io/badge/status-research%20beta-orange.svg)](#project-status) [![User guide](https://img.shields.io/badge/docs-user%20guide-0061c8.svg)](https://biostacs-public.github.io/MimicNeoAI/) [![GitHub stars for BioStaCs-public/MimicNeoAI](https://img.shields.io/github/stars/BioStaCs-public/MimicNeoAI?style=flat&logo=github&label=stars)](https://github.com/BioStaCs-public/MimicNeoAI/stargazers) [![Software DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25601656-1682b6.svg)](https://doi.org/10.5281/zenodo.25601656)
 
 MimicNeoAI identifies candidate epitopes from tumour sequencing data. It searches for peptides derived from short open reading frames in non-coding or newly assembled transcripts, microbial proteins and somatic mutations. You can predict HLA binding, score immunogenicity with a model trained for each source and prioritise candidates for further study.
 
@@ -10,7 +10,7 @@ To look for potential molecular mimicry, MimicNeoAI compares peptide sequences a
 
 This beta is intended for research and evaluation. Please [report any problems](https://github.com/BioStaCs-public/MimicNeoAI/issues) with installation, compatibility or workflow execution.
 
-Read the [online documentation](https://biostacs-public.github.io/MimicNeoAI/) for installation instructions, workflow guides and the command reference.
+[Install with pip](#install-with-pip), download the [Linux bundle](https://github.com/BioStaCs-public/MimicNeoAI/releases/tag/v0.2.0-beta) or [install from source](#install-from-source). The [user guide](https://biostacs-public.github.io/MimicNeoAI/) covers each workflow and its command-line options.
 
 This guide describes the current GitHub version. For the software used in the study (v0.1.0) and the accompanying analysis scripts, see the [Zenodo software archive](https://doi.org/10.5281/zenodo.25601656). The [study data and trained models](https://doi.org/10.5281/zenodo.22652666) are available separately.
 
@@ -32,11 +32,30 @@ The default workflows assess HLA binding for peptides of 8–11 amino acids (HLA
 
 ## Installation
 
+### Install with pip
+
+On Linux with Python 3.10 or later, activate a virtual environment and install MimicNeoAI from [PyPI](https://pypi.org/project/mimicneoai/):
+
+```bash
+pip install mimicneoai
+mimicneoai --version
+```
+
+For GitHub release `v0.2.0-beta`, use `pip install mimicneoai==0.2.0b0`.
+
+The `cryptic` extra installs pysam for [genomic coordinate checks](docs/cryptic.md#requirements). The `immunogenicity` extra installs PyTorch and scikit-learn for [immunogenicity prediction](docs/immunogenicity.md#runtime-environment). To install both:
+
+```bash
+pip install 'mimicneoai[cryptic,immunogenicity]'
+```
+
+To predict immunogenicity, you also need R, the R package `Peptides`, trained models and HLA sequences.
+
 ### Linux x86_64 · CPU
 
 The portable bundle includes Python, CPU-only PyTorch and the Python dependencies for all three workflows. You do not need Conda, a separate Python installation or administrator privileges.
 
-Open [GitHub Releases](https://github.com/BioStaCs-public/MimicNeoAI/releases). Under **v0.2.0-beta → Assets**, look for `mimicneoai-0.2.0-beta-linux-x86_64.tar.xz` (157 MiB) and `SHA256SUMS`. Download both to the same directory. If the bundle is not listed, use the [source installation](#install-from-source) below.
+Under **Assets** on the [v0.2.0-beta release page](https://github.com/BioStaCs-public/MimicNeoAI/releases/tag/v0.2.0-beta), download `mimicneoai-0.2.0-beta-linux-x86_64.tar.xz` (157 MiB) and `SHA256SUMS` to the same directory.
 
 From the download directory, check the archive, extract it and add the commands to your current shell:
 
@@ -51,25 +70,6 @@ mimicneoai cryptic --help
 The checksum should report `OK` and the version should read `mimicneoai 0.2.0-beta`. Keep the extracted directory intact. To use the commands in future sessions, add its absolute `bin` path to your shell profile.
 
 The CPU bundle was tested on Ubuntu 22.04 and 24.04, Debian 12 and Rocky Linux 8 and 9.
-
-### Install with pip
-
-The Python package for the GitHub release `v0.2.0-beta` is version `0.2.0b0`. If this version is not yet listed on [PyPI](https://pypi.org/project/mimicneoai/), use the Linux bundle or install from source below.
-
-On Linux with Python 3.10 or later, activate a virtual environment and run:
-
-```bash
-python -m pip install mimicneoai==0.2.0b0
-mimicneoai --version
-```
-
-For cryptic coordinate checks, add the `cryptic` extra. For immunogenicity prediction, add `immunogenicity`. To install both:
-
-```bash
-python -m pip install 'mimicneoai[cryptic,immunogenicity]==0.2.0b0'
-```
-
-See [tools and databases](docs/database-and-paths.md) to copy the installed configuration template and set the paths to your external tools and reference files.
 
 ### Install from source
 
@@ -104,9 +104,9 @@ PyTorch must match the host CPU or CUDA runtime. For isolated CPU and CUDA 11.8 
 
 ### Before your first analysis
 
-Both installations provide the command-line tools. External programs, reference databases and trained models are separate downloads.
+All three installation methods provide the command-line tools. External programs, reference databases and trained models are separate downloads.
 
-- **Starting from sequencing reads?** Check the requirements for [cryptic](docs/cryptic.md#requirements), [microbial](docs/microbial.md#requirements) or [mutation-derived](docs/mutation-derived.md#requirements) discovery. Copy the paths template into your project as `paths.yaml`. In the extracted bundle it is at `config/paths.yaml`; in a source checkout it is at [`mimicneoai/config/paths.yaml`](mimicneoai/config/paths.yaml). [Set the paths](docs/database-and-paths.md) for your tools and references, then follow the [quick start](#quick-start).
+- **Starting from sequencing reads?** Check the requirements for [cryptic](docs/cryptic.md#requirements), [microbial](docs/microbial.md#requirements) or [mutation-derived](docs/mutation-derived.md#requirements) discovery. [Copy the `paths.yaml` template and set the paths](docs/database-and-paths.md) for your tools and references, then follow the [quick start](#quick-start).
 - **Starting from a peptide–HLA table?** You can skip read processing. Set up the [trained models and HLA pseudosequences](docs/immunogenicity.md#runtime-assets) and run [immunogenicity prediction](docs/immunogenicity.md#command-line-use).
 
 ## Quick Start
