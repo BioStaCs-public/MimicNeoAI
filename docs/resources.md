@@ -15,15 +15,15 @@ To run a prediction, start with the [model and HLA requirements](immunogenicity.
 
 ## Citing MimicNeoAI
 
-If you used the study software, cite its versioned record:
-
-> Chen, T. MimicNeoAI is an integrated framework for multi-source epitope discovery and molecular mimicry analysis. Version 0.1.0. Zenodo. [doi:10.5281/zenodo.25601656](https://doi.org/10.5281/zenodo.25601656).
-
-Record the version shown by `mimicneoai --version`. For a development checkout, also record the Git commit from the repository root:
+Cite the version of MimicNeoAI you used. Run `mimicneoai --version` to check the version number. If you worked from a development checkout, also record the Git commit from the repository root:
 
 ```bash
 git rev-parse HEAD
 ```
+
+If you used the software and analysis scripts archived for the study (v0.1.0), cite the Zenodo record:
+
+> Chen, T. MimicNeoAI is an integrated framework for multi-source epitope discovery and molecular mimicry analysis. Version 0.1.0. Zenodo. [doi:10.5281/zenodo.25601656](https://doi.org/10.5281/zenodo.25601656).
 
 Cite the [data record](https://doi.org/10.5281/zenodo.22652666) separately if you used its datasets or models.
 

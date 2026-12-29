@@ -1,12 +1,12 @@
 cff-version: 1.2.0
 message: "Please cite the version of MimicNeoAI used in your analysis."
 type: software
-title: "MimicNeoAI is an integrated framework for multi-source epitope discovery and molecular mimicry analysis"
+title: "MimicNeoAI"
 authors:
   - family-names: "Chen"
     given-names: "Tao"
-version: "0.1.0"
-doi: "10.5281/zenodo.25601656"
+version: "0.2.0-beta"
+date-released: "2026-12-28"
 license: Apache-2.0
 repository-code: "https://github.com/BioStaCs-public/MimicNeoAI"
 keywords:
