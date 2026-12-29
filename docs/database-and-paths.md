@@ -6,7 +6,7 @@ All three discovery workflows read tool and reference locations from `paths.yaml
 cp -i mimicneoai-0.2.0-beta-linux-x86_64/config/paths.yaml ./paths.yaml
 ```
 
-If you installed with pip, activate the same Python environment and copy the template from the installed package:
+If you installed with pip or Conda, activate the environment containing MimicNeoAI and copy the template from the installed package:
 
 ```bash
 cp -i "$(python -c 'from importlib.resources import files; print(files("mimicneoai.config") / "paths.yaml")')" ./paths.yaml

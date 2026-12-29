@@ -1,6 +1,6 @@
 # <img src="docs/assets/mark.svg" width="36" height="36" align="top" alt=""> MimicNeoAI
 
-[![PyPI version](https://img.shields.io/pypi/v/mimicneoai?label=PyPI&color=0061c8)](https://pypi.org/project/mimicneoai/) [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE) [![Python](https://img.shields.io/badge/Python-%3E%3D3.10-3776AB.svg)](pyproject.toml) [![Development status](https://img.shields.io/badge/status-research%20beta-orange.svg)](#project-status) [![User guide](https://img.shields.io/badge/docs-user%20guide-0061c8.svg)](https://biostacs-public.github.io/MimicNeoAI/) [![GitHub stars for BioStaCs-public/MimicNeoAI](https://img.shields.io/github/stars/BioStaCs-public/MimicNeoAI?style=flat&logo=github&label=stars)](https://github.com/BioStaCs-public/MimicNeoAI/stargazers) [![Software DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25601656-1682b6.svg)](https://doi.org/10.5281/zenodo.25601656)
+[![PyPI version](https://img.shields.io/pypi/v/mimicneoai?label=PyPI&color=0061c8)](https://pypi.org/project/mimicneoai/) [![Bioconda version](https://img.shields.io/conda/v/bioconda/mimicneoai?label=Bioconda&color=0061c8)](https://anaconda.org/bioconda/mimicneoai) [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE) [![Python](https://img.shields.io/badge/Python-%3E%3D3.10-3776AB.svg)](pyproject.toml) [![Development status](https://img.shields.io/badge/status-research%20beta-orange.svg)](#project-status) [![User guide](https://img.shields.io/badge/docs-user%20guide-0061c8.svg)](https://biostacs-public.github.io/MimicNeoAI/) [![GitHub stars for BioStaCs-public/MimicNeoAI](https://img.shields.io/github/stars/BioStaCs-public/MimicNeoAI?style=flat&logo=github&label=stars)](https://github.com/BioStaCs-public/MimicNeoAI/stargazers) [![Study software v0.1.0 on Zenodo](https://img.shields.io/badge/Study%20software-v0.1.0-1682b6.svg)](https://doi.org/10.5281/zenodo.25601656)
 
 MimicNeoAI identifies candidate epitopes from tumour sequencing data. It searches for peptides derived from short open reading frames in non-coding or newly assembled transcripts, microbial proteins and somatic mutations. You can predict HLA binding, score immunogenicity with a model trained for each source and prioritise candidates for further study.
 
@@ -10,7 +10,7 @@ To look for potential molecular mimicry, MimicNeoAI compares peptide sequences a
 
 This beta is intended for research and evaluation. Please [report any problems](https://github.com/BioStaCs-public/MimicNeoAI/issues) with installation, compatibility or workflow execution.
 
-[Install with pip](#install-with-pip), download the [Linux bundle](https://github.com/BioStaCs-public/MimicNeoAI/releases/tag/v0.2.0-beta) or [install from source](#install-from-source). The [user guide](https://biostacs-public.github.io/MimicNeoAI/) covers each workflow and its command-line options.
+Install with [pip](#install-with-pip) or [Conda](#install-with-conda), download the [Linux bundle](https://github.com/BioStaCs-public/MimicNeoAI/releases/tag/v0.2.0-beta) or [install from source](#install-from-source). The [user guide](https://biostacs-public.github.io/MimicNeoAI/) covers each workflow and its command-line options.
 
 This guide describes the current GitHub version. For the software used in the study (v0.1.0) and the accompanying analysis scripts, see the [Zenodo software archive](https://doi.org/10.5281/zenodo.25601656). The [study data and trained models](https://doi.org/10.5281/zenodo.22652666) are available separately.
 
@@ -50,6 +50,24 @@ pip install 'mimicneoai[cryptic,immunogenicity]'
 ```
 
 To predict immunogenicity, you also need R, the R package `Peptides`, trained models and HLA sequences.
+
+### Install with Conda
+
+Create a new environment with MimicNeoAI from [Bioconda](https://anaconda.org/bioconda/mimicneoai), then activate it and check the installed version:
+
+```bash
+conda create -n mimicneoai \
+  -c conda-forge -c bioconda \
+  --strict-channel-priority \
+  --override-channels \
+  python=3.11 mimicneoai
+conda activate mimicneoai
+mimicneoai --version
+```
+
+For GitHub release `v0.2.0-beta`, use `python=3.11 mimicneoai=0.2.0b0` on the last line of `conda create`.
+
+Bioconda includes `pysam`. For [immunogenicity prediction](docs/immunogenicity.md#runtime-environment), you also need PyTorch, scikit-learn, R, the R package `Peptides`, trained models and HLA sequences.
 
 ### Linux x86_64 · CPU
 
@@ -104,7 +122,7 @@ PyTorch must match the host CPU or CUDA runtime. For isolated CPU and CUDA 11.8 
 
 ### Before your first analysis
 
-All three installation methods provide the command-line tools. External programs, reference databases and trained models are separate downloads.
+Each installation method provides the command-line tools. External programs, reference databases and trained models are separate downloads.
 
 - **Starting from sequencing reads?** Check the requirements for [cryptic](docs/cryptic.md#requirements), [microbial](docs/microbial.md#requirements) or [mutation-derived](docs/mutation-derived.md#requirements) discovery. [Copy the `paths.yaml` template and set the paths](docs/database-and-paths.md) for your tools and references, then follow the [quick start](#quick-start).
 - **Starting from a peptide–HLA table?** You can skip read processing. Set up the [trained models and HLA pseudosequences](docs/immunogenicity.md#runtime-assets) and run [immunogenicity prediction](docs/immunogenicity.md#command-line-use).
@@ -280,7 +298,7 @@ Open [the local preview](http://127.0.0.1:8000/MimicNeoAI/). Edit the Markdown f
 
 ## Citation
 
-If you use MimicNeoAI v0.1.0, please cite the [software on Zenodo](https://doi.org/10.5281/zenodo.25601656). See [CITATION.cff](CITATION.cff) for citation details.
+If you use MimicNeoAI in your research, please cite the software and report the version used in your analysis.
 
 ## License
 
